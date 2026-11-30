@@ -4599,10 +4599,14 @@ function loadDraft(){
 }
 
 /* ---------- עורך השורות ---------- */
+// מוצגים ומופקים רק המפגשים של החודש שנבחר. מפגש בלי תאריך מוצג תמיד, כדי שלא ייעלם.
+const curYm = () => $("#hdMonth").value || ymNow();
+const inMonth = (r, ym) => !r.date || r.date.startsWith(ym || curYm());
 function render(){
-  const box = $("#hdRows");
-  if(!HD.rows.length){ box.innerHTML = '<div class="empty">עוד אין מפגשים בחודש הזה.</div>'; return; }
-  box.innerHTML = HD.rows.map((r,i) => `<div class="hd-row" data-i="${i}">
+  const box = $("#hdRows"), ym = curYm();
+  const shown = HD.rows.map((r,i) => [r,i]).filter(([r]) => inMonth(r, ym));
+  if(!shown.length){ box.innerHTML = `<div class="empty">עוד אין מפגשים ב${mLabelHd(ym)}.</div>`; return; }
+  box.innerHTML = shown.map(([r,i]) => `<div class="hd-row" data-i="${i}">
     <div class="hd-grid">
       <div><label class="f">תאריך</label><input type="date" data-k="date" value="${e(r.date)}"></div>
       <div><label class="f">שם המודרך/ת</label><input type="text" data-k="name" list="hdMentees" value="${e(r.name)}"></div>
@@ -4619,6 +4623,7 @@ function sortRows(){ HD.rows.sort((a,b) => (a.date||"9").localeCompare(b.date||"
 $("#hdRows").addEventListener("change", ev => {
   const el = ev.target.closest("[data-k]"), row = ev.target.closest(".hd-row"); if(!el || !row) return;
   const r = HD.rows[+row.dataset.i]; r[el.dataset.k] = el.value;
+  if(el.dataset.k === "date" && r.date && !inMonth(r)){ setStatus("#hdRowsStatus", `המפגש עבר ל${mLabelHd(r.date.slice(0,7))} – הוא יופיע כשתבחר את החודש הזה.`, "ok"); setTimeout(render, 0); }
   if(el.dataset.k === "name"){   // מודרך מוכר: ממלאים את שאר הפרטים
     const m = mentees().find(x => x.name === el.value.trim());
     if(m){ if(!r.role) r.role = m.role; if(!r.setting) r.setting = m.setting; if(m.mode) r.mode = m.mode; setTimeout(render, 0); }
@@ -4632,7 +4637,10 @@ $("#hdRows").addEventListener("click", ev => {
   if(b.dataset.act === "del"){ HD.rows.splice(i,1); }
   if(b.dataset.act === "next"){ const r = HD.rows[i]; let d = "";
     if(r.date){ const x = new Date(r.date + "T12:00:00"); x.setDate(x.getDate()+7); d = `${x.getFullYear()}-${p2(x.getMonth()+1)}-${p2(x.getDate())}`; }
-    HD.rows.splice(i + 1, 0, { ...r, date: d, notes: "", held: "כן" }); render(); saveDraft(); focusRow(i + 1); return; }
+    HD.rows.splice(i + 1, 0, { ...r, date: d, notes: "", held: "כן" }); render(); saveDraft();
+    if(d && !inMonth({ date: d })) setStatus("#hdRowsStatus", `המפגש נוסף ל${mLabelHd(d.slice(0,7))} – הוא יופיע כשתבחר את החודש הזה.`, "ok");
+    else focusRow(i + 1);
+    return; }
   render(); saveDraft();
 });
 $("#hdAdd").onclick = () => {
@@ -4647,6 +4655,7 @@ function focusRow(i, field){
   if(field){ const f = el.querySelector(`[data-k="${field}"]`); if(f) setTimeout(() => f.focus({ preventScroll: true }), 350); }
 }
 ["#hdMonth","#hdName"].forEach(s => $(s).addEventListener("change", saveDraft));
+$("#hdMonth").addEventListener("change", () => { render(); setStatus("#hdRowsStatus", ""); });
 
 /* ---------- ייבוא מאקסל (למשל מצילום של הלו"ז) ---------- */
 function promptText(){
@@ -4766,8 +4775,8 @@ function pdfHtml(data){
 function collect(){
   const ym = $("#hdMonth").value; if(!ym) throw new Error("יש לבחור חודש.");
   const name = $("#hdName").value.trim();
-  const rows = HD.rows.filter(r => (r.name || "").trim()).slice().sort((a,b) => (a.date||"9").localeCompare(b.date||"9"));
-  if(!rows.length) throw new Error("עוד אין מפגשים עם שם מודרך. לחצו \"+ הוספת מפגש\".");
+  const rows = HD.rows.filter(r => (r.name || "").trim() && (r.date || "").startsWith(ym)).slice().sort((a,b) => (a.date||"9").localeCompare(b.date||"9"));
+  if(!rows.length) throw new Error(`עוד אין ב${mLabelHd(ym)} מפגשים עם שם מודרך. לחצו "+ הוספת מפגש".`);
   return { ym, name, monthName: HEB_MONTHS[+ym.slice(5,7)-1], year: ym.slice(0,4), rows };
 }
 
@@ -4786,7 +4795,7 @@ $("#hdMake").onclick = async () => {
     if(cloud.user){
       if(window.VER && VER.keep("hadracha")){ try{ await VER.keepPrev("hadracha/reports", data.ym); }catch(_){} }
       const up = await cloud.sb.storage.from(BUCKET).upload(P(`hadracha/reports/${data.ym}.docx`), blob, { upsert: true, contentType: blob.type });
-      await cloud.sb.storage.from(BUCKET).upload(P(`hadracha/reports/${data.ym}.json`), new Blob([JSON.stringify({ v:1, month: data.ym, name: data.name, rows: HD.rows })], { type: "application/json" }), { upsert: true, contentType: "application/json" });
+      await cloud.sb.storage.from(BUCKET).upload(P(`hadracha/reports/${data.ym}.json`), new Blob([JSON.stringify({ v:1, month: data.ym, name: data.name, rows: HD.rows.filter(r => (r.date || "").startsWith(data.ym)) })], { type: "application/json" }), { upsert: true, contentType: "application/json" });
       msg += up.error ? " השמירה בענן נכשלה." : " נשמר גם בענן."; renderFiles();
     }
     if(!data.name) msg += " שם המדריך ריק.";
@@ -4833,7 +4842,9 @@ async function loadFromCloud(ym, path){
   setStatus("#filesStatus", "טוען…");
   const { data } = await cloud.sb.storage.from(BUCKET).download(P(path || `hadracha/reports/${ym}.json`));
   if(!data) return setStatus("#filesStatus", "הטעינה נכשלה.", "err");
-  try{ const j = JSON.parse(await data.text()); HD.rows = j.rows || []; $("#hdMonth").value = j.month || ym; if(j.name) $("#hdName").value = j.name; }
+  try{ const j = JSON.parse(await data.text()), m = j.month || ym;
+    HD.rows = HD.rows.filter(r => !(r.date || "").startsWith(m)).concat((j.rows || []).filter(r => (r.date || "").startsWith(m)));
+    $("#hdMonth").value = m; if(j.name) $("#hdName").value = j.name; }
   catch(_){ return setStatus("#filesStatus", "הקובץ השמור פגום.", "err"); }
   saveDraft(); setMode("hadracha"); render(); setStatus("#filesStatus", "");
   setStatus("#hdRowsStatus", `${mLabelHd(ym)} נטען מהענן. אפשר לתקן ולהפיק מחדש.`, "ok");
