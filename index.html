@@ -664,7 +664,7 @@ dialog.ck-dlg form{padding:20px 18px}
   </div>
 </section>
 
-<section class="step tab m-work" id="sClock"><span class="punch">1</span>
+<section class="step tab m-off" id="sClock" hidden><span class="punch">1</span>
   <h2>דיווח שעון נוכחות</h2>
   <p class="hint">טען קובץ אקסל עם דיווחי נוכחות של השעון. האפליקציה תזהה היכן חסרות החתמות.</p>
   <div class="bar"><label class="filebtn">טען קובץ אקסל של שעון נוכחות<input type="file" id="clockFile" accept=".xlsx,.xls,.csv"></label></div>
@@ -676,11 +676,11 @@ dialog.ck-dlg form{padding:20px 18px}
   </details>
 </section>
 
-<section class="step tab m-work" id="s3"><span class="punch">2</span>
+<section class="step tab m-work" id="s3"><span class="punch">1</span>
 
-  <h2>מקור השעות</h2>
-  <p class="hint">מאיפה לקחת את שעות הכניסה והיציאה לימים שצריך להשלים.</p>
-  <div class="opts" role="radiogroup" aria-label="מקור השעות">
+  <h2>השעות משעון הנוכחות</h2>
+  <p class="hint">כל יום שיש בו דיווח בשעון הנוכחות של האפליקציה, במקום העבודה של הכרטיס, נכנס לכרטיס – עם השעות, וימי היעדרות (מחלה, חופש) כימים בלי שעות.</p>
+  <div class="opts" role="radiogroup" aria-label="מקור השעות" hidden style="display:none">
     <label><input type="radio" name="hrsSrc" value="clock"> משעון הנוכחות</label>
     <label><input type="radio" name="hrsSrc" value="excel"> מקובץ אקסל</label>
     <label><input type="radio" name="hrsSrc" value="manual"> הזנה ידנית</label>
@@ -689,7 +689,7 @@ dialog.ck-dlg form{padding:20px 18px}
     <div class="row2" style="margin-top:4px"><div><label class="f" for="srcMonth">חודש</label><input type="month" id="srcMonth"></div>
       <div><label class="f" for="srcWp">מקום העבודה של הכרטיס</label><select id="srcWp"></select></div></div>
     <div class="bar"><button type="button" class="primary" id="srcClockLoad">טען שעות משעון הנוכחות</button></div>
-    <p class="hint" style="margin:8px 0 0">לכל יום נלקחת הכניסה הראשונה והיציאה האחרונה. מקום העבודה וההערה נכנסים לעמודת ההערות.</p>
+    <p class="hint" style="margin:8px 0 0">לכל יום נלקחת הכניסה הראשונה והיציאה האחרונה, וההערה מהשעון נכנסת לעמודת ההערות. אחרי תיקון בשעון – לוחצים שוב "טען".</p>
   </div>
   <div id="srcExcel" hidden>
     <p class="hint" style="margin:10px 0 0">קובץ אקסל עם עמודות תאריך, כניסה ויציאה (למשל Date, Check-In, Check-Out).</p>
@@ -701,25 +701,26 @@ dialog.ck-dlg form{padding:20px 18px}
   <div class="status" id="s3status"></div>
 </section>
 
-<section class="step tab m-work" id="s2"><span class="punch">3</span>
-  <h2>הימים שחסרה בהם החתמה</h2>
-  <p class="hint">הימים החסרים מסומנים לבד לפי קובץ השעון. אפשר גם לסמן ימים ידנית בלוח. נקודה מתחת לתאריך אומרת שיש לו דיווח בקובץ השעות.</p>
+<section class="step tab m-work" id="s2"><span class="punch">2</span>
+  <h2>ימי העבודה בחודש</h2>
+  <p class="hint">הימים שיש להם דיווח בשעון מסומנים לבד. לחיצה על יום בלוח מוסיפה אותו לכרטיס או מוציאה אותו. נקודה מתחת לתאריך אומרת שיש לו שעות בשעון.</p>
   <div class="bar"><button id="calPrev" aria-label="חודש קודם">›</button><h3 id="calTitle"></h3><button id="calNext" aria-label="חודש הבא">‹</button></div>
   <div class="cal" id="cal" role="grid"></div>
   <div class="check" id="check" hidden></div>
 </section>
-<section class="step tab m-work" id="s4"><span class="punch">4</span>
-  <h2>הימים להשלמה</h2>
-  <p class="hint">ההחתמה שנקלטה נשארת כמו בשעון, והשעה החסרה נלקחת מקובץ השעות ומסומנת בצהוב. בהערות מופיעות ה-Work unit notes מהאקסל. יום שבאקסל רשום בלי משך (למשל 08:00 עד 08:00 עם "מחלת ילד") מסומן אוטומטית כיום מחלה או חופשה, בלי שעות. אפשר גם לבחור את זה ידנית ביום שאין בו שום החתמה. אפשר לתקן כל שדה.</p>
+<section class="step tab m-work" id="s4"><span class="punch">3</span>
+  <h2>הימים בכרטיס</h2>
+  <p class="hint">כל שורה היא יום בכרטיס, עם השעות מהשעון. אפשר לתקן כל שדה, או לשנות את סוג היום (למשל יום מחלה או חופשה, בלי שעות).</p>
+  <p class="hint" hidden>ההחתמה שנקלטה נשארת כמו בשעון, והשעה החסרה נלקחת מקובץ השעות ומסומנת בצהוב. בהערות מופיעות ה-Work unit notes מהאקסל. יום שבאקסל רשום בלי משך (למשל 08:00 עד 08:00 עם "מחלת ילד") מסומן אוטומטית כיום מחלה או חופשה, בלי שעות. אפשר גם לבחור את זה ידנית ביום שאין בו שום החתמה. אפשר לתקן כל שדה.</p>
   <div class="row2"><div><label class="f" for="month">חודש בכותרת</label><input type="text" id="month" placeholder="למשל ספטמבר 2026"></div><div></div></div>
   <div class="tablewrap"><table>
-    <thead><tr><th>תאריך</th><th>מה חסר / סוג יום</th><th>כניסה</th><th>יציאה</th><th>הערות</th><th></th></tr></thead>
+    <thead><tr><th>תאריך</th><th>סוג היום</th><th>כניסה</th><th>יציאה</th><th>הערות</th><th></th></tr></thead>
     <tbody id="rows"></tbody>
   </table></div>
-  <div class="empty" id="noRows">עדיין אין ימים. העלה את קובץ דוח השעון או סמן ימים בלוח בשלב 3.</div>
+  <div class="empty" id="noRows">עדיין אין ימים. בחר חודש ומקום עבודה בשלב 1, או סמן ימים בלוח בשלב 2.</div>
 </section>
 
-<section class="step tab m-work" id="s5"><span class="punch">5</span>
+<section class="step tab m-work" id="s5"><span class="punch">4</span>
   <h2>כרטיס הנוכחות בוורד</h2>
   <p class="hint">הקובץ נבנה על תבנית "כרטיס נוכחות חודשי" שצורפה. אפשר להחליף לתבנית וורד אחרת עם טבלה שיש בה עמודות תאריך, כניסה, יציאה והערות.</p>
   <div class="bar">
@@ -970,15 +971,18 @@ dialog.ck-dlg form{padding:20px 18px}
 
 <section class="step tab m-gefen" id="g2"><span class="punch">2</span>
   <h2>שעות הגפ"ן</h2>
-  <p class="hint">ניתן להעלות דיווח שעות בקובץ אקסל או לדווח באופן ידני</p>
-  <div class="bar"><label class="filebtn">בחר קובץ אקסל של גפ"ן<input type="file" id="gFile" accept=".xlsx,.xls,.csv"></label></div>
+  <p class="hint">השורות נלקחות משעון הנוכחות של האפליקציה: כל דיווח במקום העבודה של הגפ"ן הוא שורה. אפשר לתקן, למחוק ולהוסיף שורות.</p>
+  <div class="row2" style="margin-top:4px"><div><label class="f" for="gSrcMonth">חודש</label><input type="month" id="gSrcMonth"></div>
+    <div><label class="f" for="gSrcWp">מקום העבודה של הגפ"ן</label><select id="gSrcWp"></select></div></div>
+  <div class="bar"><button type="button" class="primary" id="gSrcLoad">טען שעות משעון הנוכחות</button>
+    <label class="filebtn" hidden>בחר קובץ אקסל של גפ"ן<input type="file" id="gFile" accept=".xlsx,.xls,.csv"></label></div>
   <div class="status" id="gStatus"></div>
   <div class="tablewrap"><table>
     <thead><tr><th>תאריך</th><th>יום</th><th>התחלה</th><th>סיום</th><th>סה"כ</th><th></th></tr></thead>
     <tbody id="gRows"></tbody>
     <tfoot><tr><td colspan="4"><b>סה"כ</b></td><td><b id="gTotal">0:00</b></td><td></td></tr></tfoot>
   </table></div>
-  <div class="empty" id="gNoRows">עדיין אין שורות. העלה את קובץ הגפ"ן או הוסף שורה.</div>
+  <div class="empty" id="gNoRows">עדיין אין שורות. בחר חודש ומקום עבודה ולחץ "טען", או הוסף שורה.</div>
   <div class="bar"><input type="date" id="gAddDate" style="width:auto"><button id="gAdd">הוסף שורה</button></div>
 </section>
 
@@ -1691,6 +1695,7 @@ function newRow(iso,miss,c){ // c = clock row or null
   const x=S.excel[iso]||{}; const cin=c?c.in:"", cout=c?c.out:"";
   if(!cin&&!cout&&!isOff(miss)&&offKind(iso)) miss=offKind(iso);
   if(isOff(miss)) return {date:iso, miss, cin:"", cout:"", in:"", out:"", inX:false, outX:false, unit:unitOf(iso), note:"", noteEdited:false, absent:!!(c&&!c.in&&!c.out)};
+  if(miss==="day") return {date:iso, miss, cin:x.in||"", cout:x.out||"", in:x.in||"", out:x.out||"", inX:false, outX:false, unit:unitOf(iso), note:"", noteEdited:false, absent:false};
   const keepIn = miss==="out" && cin, keepOut = miss==="in" && cout;   // the punch that DID register
   return {date:iso, miss, cin:keepIn?cin:"", cout:keepOut?cout:"",
     in: keepIn?cin:(x.in||""), out: keepOut?cout:(x.out||""),
@@ -1720,7 +1725,7 @@ $("#calNext").onclick=()=>{ if(++calM>12){calM=1;calY++;} renderCal(); };
 function toggleDay(iso){
   const i=S.rows.findIndex(r=>r.date===iso);
   if(i>=0) S.rows.splice(i,1);
-  else { const c=S.clock.find(x=>x.date===iso)||null; const m=(c&&clockMissing(c))||(c&&c.in&&!c.out?"out":c&&c.out&&!c.in?"in":"in");
+  else { const c=S.clock.find(x=>x.date===iso)||null; const m=(c&&clockMissing(c))||(c&&c.in&&!c.out?"out":c&&c.out&&!c.in?"in":"day");
     S.rows.push(newRow(iso,m,c)); S.rows.sort((a,b)=>a.date.localeCompare(b.date)); }
   autoMonth(); renderCal(); renderRows(); renderCheck();
 }
@@ -1761,9 +1766,9 @@ function renderRows(){
     const chip = isOff(r.miss) ? '<span class="chip ok">ללא שעות</span>'
       : lacking ? (r.absent&&!r.in&&!r.out ? '<span class="chip">אין החתמה ואין שעות באקסל: הזן שעות או בחר מחלה/חופשה</span>' : '<span class="chip">חסרה שעה</span>')
       : '<span class="chip ok">מלא</span>';
-    const src=(c,x,v)=>c?"שעון":x?(window.CKW?CKW.label():"אקסל"):v?"ידני":"";
+    const src=(c,x,v)=>c?(r.miss==="day"?"השעון שלי":"שעון"):x?(window.CKW?CKW.label():"אקסל"):v?"ידני":"";
     tr.innerHTML=`<td><b>${fmtDate(r.date)}</b> <span class="src">יום ${dayName(r.date)}</span></td>
-      <td><select aria-label="מה חסר"><option value="in">כניסה</option><option value="out">יציאה</option><option value="both">שתיהן</option><option value="sick">יום מחלה</option><option value="vac">יום חופשה</option><option value="off">יום ללא שעות</option></select></td>
+      <td><select aria-label="סוג היום"><option value="day">יום עבודה</option><option value="in">חסרה כניסה</option><option value="out">חסרה יציאה</option><option value="both">חסרות שתיהן</option><option value="sick">יום מחלה</option><option value="vac">יום חופשה</option><option value="off">יום ללא שעות</option></select></td>
       <td><input type="time" data-k="in" ${isOff(r.miss)?"disabled":""} value="${r.in}" class="${r.inX?"fromx":""}" aria-label="כניסה"><span class="src">${src(r.cin,r.inX,r.in)}</span></td>
       <td><input type="time" data-k="out" ${isOff(r.miss)?"disabled":""} value="${r.out}" class="${r.outX?"fromx":""}" aria-label="יציאה"><span class="src">${src(r.cout,r.outX,r.out)}</span></td>
       <td><input type="text" class="note" data-k="note" value="${esc(r.note)}" aria-label="הערות">${chip}</td>
@@ -2051,7 +2056,7 @@ $("#gMake").onclick=async()=>{
   try{
     if(!window.JSZip) throw new Error("ספריית הוורד לא נטענה. בדוק את החיבור לאינטרנט ונסה שוב.");
     const rows=G.rows.filter(r=>r.date);
-    if(!rows.length) throw new Error("אין שורות בדוח. העלה את קובץ הגפ\"ן או הוסף שורה.");
+    if(!rows.length) throw new Error("אין שורות בדוח. טען את השעות משעון הנוכחות או הוסף שורה.");
     const bad=rows.filter(r=>toMin(r.in)==null||toMin(r.out)==null).length;
     const data={school:$("#school").value.trim(),name:$("#name").value.trim(),tz:$("#tz").value.trim(),month:$("#gMonth").value.trim(),rows,sig:await sigData()};
     const {blob,filled,warn}=await buildDocx(data,"gefen");
@@ -3159,6 +3164,7 @@ function setMode(m){
   if(m==="hadracha"&&window.HDF) HDF.enter();
   if(m==="rikuz"&&window.RKF) RKF.enter();
   if(m==="docsign"&&window.DSF) DSF.enter();
+  if((m==="work"||m==="gefen")&&window.CKW&&CKW.enter) setTimeout(()=>CKW.enter(m),0);
   renderDash();
 }
 document.querySelectorAll(".modes button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
@@ -4412,10 +4418,15 @@ async function loadFromClock(){
     const n = (x.note || "").trim(); if(n && !p.notes.includes(n)) p.notes.push(n);   // רק ההערה, בלי שם מקום העבודה
   });
   S.excel = map;
+  // הכרטיס = כל הימים שיש להם דיווח בשעון. ימים שנוספו ידנית בלוח (באותו חודש, בלי דיווח) נשארים.
+  const keepManual = S.rows.filter(r => r.date.startsWith(m) && !map[r.date] && !r.cin && !r.cout);
+  S.clock = [];
+  S.rows = Object.keys(map).sort().map(d => newRow(d, map[d].zero ? (offKind(d) || "off") : "day", null)).concat(keepManual).sort((a,b) => a.date.localeCompare(b.date));
+  S.monthAuto = true;
   const n = Object.keys(map).length;
   setStatus("#s3status", n ? `נטענו ${n} ימים של ${wp || "כל המקומות"} משעון הנוכחות (${mLabel(m)}).` : `אין דיווחים של ${wp || "כל המקומות"} בשעון הנוכחות ב${mLabel(m)}.`, n ? "ok" : "err");
-  if(!S.clock.length){ calY = +m.slice(0,4); calM = +m.slice(5,7); }
-  refreshFromExcel(); autoMonth(); renderCal(); renderRows(); renderCheck(); markDone();
+  calY = +m.slice(0,4); calM = +m.slice(5,7);
+  autoMonth(); renderCal(); renderRows(); renderCheck(); markDone();
 }
 document.querySelectorAll('input[name="hrsSrc"]').forEach(r => r.addEventListener("change", () => {
   showSrc(r.value); store.set("att_hrs_src", r.value, true);
@@ -4432,9 +4443,40 @@ function fillSrcWp(){
 $("#srcWp").addEventListener("change", () => { store.set("att_card_wp", $("#srcWp").value, true); loadFromClock(); });
 $("#srcClockLoad").onclick = loadFromClock;
 $("#srcMonth").addEventListener("change", loadFromClock);
+$("#calPrev").addEventListener("click", () => { $("#srcMonth").value = workMonth(); loadFromClock(); });
+$("#calNext").addEventListener("click", () => { $("#srcMonth").value = workMonth(); loadFromClock(); });
 $("#srcMonth").value = workMonth();
-showSrc(store.get("att_hrs_src") || "clock");
+showSrc("clock");   // המקור היחיד: שעון הנוכחות של האפליקציה
+/* ---------- דוח גפ"ן: השורות משעון הנוכחות ---------- */
+function fillGWp(){
+  const sel = $("#gSrcWp"), keep = sel.value || store.get("att_gefen_wp") || (WORKPLACES.find(w => /גפ/.test(w.name)) || {}).name || "";
+  sel.innerHTML = WORKPLACES.map(w => `<option>${e(w.name)}</option>`).join("");
+  if(WORKPLACES.some(w => w.name === keep)) sel.value = keep;
+}
+async function loadGefenFromClock(){
+  const m = $("#gSrcMonth").value, wp = $("#gSrcWp").value;
+  if(!m) return setStatus("#gStatus", "בחר חודש.", "err");
+  if(!wp) return setStatus("#gStatus", "אין מקום עבודה. מוסיפים מקומות עבודה במסך השעון.", "err");
+  setStatus("#gStatus", "טוען משעון הנוכחות…");
+  let list;
+  try{ const { from, to } = range(m); list = await db.list(from, to); }catch(err){ return setStatus("#gStatus", errMsg(err), "err"); }
+  list = list.filter(x => canonWp(x.workplace) === wp && !x.absence && (x.time_in || x.time_out));
+  G.rows = list.map(x => ({ date: x.work_date, in: t5(x.time_in), out: t5(x.time_out), brk: 0 })).sort((a,b) => (a.date + a.in).localeCompare(b.date + b.in));
+  G.monthAuto = true; gAutoMonth(); if(!G.rows.length) $("#gMonth").value = mLabel(m); renderG();
+  const open = G.rows.filter(r => !r.in || !r.out).length;
+  setStatus("#gStatus", G.rows.length ? `נטענו ${G.rows.length} דיווחים של ${wp} (${mLabel(m)}), סה"כ ${fmtHM(G.rows.reduce((a,r) => a + minutesOf({ time_in: r.in, time_out: r.out }), 0))} שעות.` + (open ? ` ב-${open} מהם חסרה שעה.` : "")
+    : `אין דיווחים של ${wp} בשעון הנוכחות ב${mLabel(m)}.`, G.rows.length && !open ? "ok" : "err");
+}
+$("#gSrcLoad").onclick = loadGefenFromClock;
+$("#gSrcMonth").addEventListener("change", loadGefenFromClock);
+$("#gSrcWp").addEventListener("change", () => { store.set("att_gefen_wp", $("#gSrcWp").value, true); loadGefenFromClock(); });
+$("#gSrcMonth").value = workMonth();
 window.CKW = {
+  // כשנכנסים לטופס: רשימת מקומות העבודה מתעדכנת, ואם הטופס ריק – נטען מהשעון
+  enter(m){
+    if(m === "work"){ fillSrcWp(); if(!S.rows.length) loadFromClock(); }
+    if(m === "gefen"){ fillGWp(); if(!G.rows.length) loadGefenFromClock(); }
+  },
   srcText(){ return S.hrsSrc === "clock" ? `בשעון הנוכחות שלך באפליקציה (${$("#srcWp").value || "כל המקומות"})` : S.hrsSrc === "excel" ? "בקובץ האקסל" : "בשעות שהזנת"; },
   afterClockFile(){ $("#srcMonth").value = workMonth(); if(S.hrsSrc === "clock") loadFromClock(); },
   excelLoaded(){ showSrc("excel"); store.set("att_hrs_src", "excel", true); },
