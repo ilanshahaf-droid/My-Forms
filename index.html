@@ -489,6 +489,8 @@ dialog.ck-dlg form{padding:20px 18px}
 .ck-month .ck-dayrow td{background:var(--paper);font-size:15px;font-weight:600;padding:9px 10px;border-bottom:1px solid var(--rule);border-top:10px solid var(--card)}
 .ck-month .ck-dayrow td:first-child{text-align:start;border-radius:0 10px 10px 0}
 .ck-month .ck-dayrow td:last-child{font-size:17px;font-weight:800;border-radius:10px 0 0 10px}
+.ck-month .ck-dayrow{cursor:pointer}
+.ck-month .ck-dayrow:hover td{filter:brightness(.97)}
 .ck-month .ck-dayblock.today .ck-dayrow td{background:var(--blue-soft)}
 .ck-month tbody:first-of-type .ck-dayrow td{border-top-width:6px}
 /* ימי היעדרות */
@@ -1444,6 +1446,18 @@ dialog.ck-dlg form{padding:20px 18px}
   <div class="status" id="filesStatus"></div>
 </section>
 
+<dialog class="ck-dlg" id="ckDayDlg">
+  <form method="dialog">
+    <h2 id="ckDayTitle" style="font-size:18px"></h2>
+    <div id="ckDayList" style="margin-top:8px"></div>
+    <p class="hint" style="margin:8px 0 0">לחיצה על החתמה פותחת אותה לעריכה.</p>
+    <div class="bar" style="margin-top:14px">
+      <button type="button" class="primary" id="ckDayAdd">+ כניסה נוספת</button>
+      <button type="button" id="ckDayAbs">+ היעדרות</button>
+      <button value="close" formnovalidate style="margin-inline-start:auto">סגירה</button>
+    </div>
+  </form>
+</dialog>
 <dialog class="ck-dlg" id="ckDlg">
   <form method="dialog">
     <h2 id="ckDlgTitle" style="font-size:18px">עריכת דיווח</h2>
@@ -3926,7 +3940,7 @@ function renderMonthList(){
   const today = isoDate(new Date()), total = list.reduce((a, x) => a + minutesOf(x), 0);
   $("#ckMonthList").innerHTML = `<table class="ck-tt ck-month">${TT_HEAD}` + Object.keys(byDay).sort().map(dt => {
     const items = byDay[dt], d = parseISO(dt), tot = items.reduce((a, x) => a + minutesOf(x), 0), onlyAbs = items.every(x => x.absence);
-    return `<tbody class="ck-dayblock${dt === today ? " today" : ""}${onlyAbs ? " absday" : ""}"><tr class="ck-dayrow"><td colspan="3"><b>יום ${DAYS[d.getDay()]}</b> <span class="ck-num">${d.getDate()}.${d.getMonth()+1}</span>${dt === today ? ' <span class="ck-today">היום</span>' : ""}</td><td class="ck-num">${onlyAbs ? absIcon(items[0].absence) : fmtHM(tot)}</td></tr>` +
+    return `<tbody class="ck-dayblock${dt === today ? " today" : ""}${onlyAbs ? " absday" : ""}"><tr class="ck-dayrow" data-date="${dt}" tabindex="0" title="ההחתמות של היום והוספת דיווח"><td colspan="3"><b>יום ${DAYS[d.getDay()]}</b> <span class="ck-num">${d.getDate()}.${d.getMonth()+1}</span>${dt === today ? ' <span class="ck-today">היום</span>' : ""}</td><td class="ck-num">${onlyAbs ? absIcon(items[0].absence) : fmtHM(tot)}</td></tr>` +
       items.map(ttRow).join("") + `</tbody>`;
   }).join("") + `<tfoot><tr><td colspan="3">סה״כ ${f ? e(f) : "החודש"}</td><td class="ck-num">${fmtHM(total)}</td></tr>${otFoot(list, f)}</tfoot></table>`;
 }
@@ -4012,7 +4026,28 @@ function openEditor(x, date, kind){
   $("#ckDlg").returnValue = "";
   $("#ckDlg").showModal();
 }
-const findE = id => [...st.today, ...st.monthList, st.open].find(x => x && x.id === id);
+const findE = id => [...st.today, ...st.monthList, ...(st.dayList || []), st.open].find(x => x && x.id === id);
+/* ---------- חלון יום: כל ההחתמות של היום + הוספת כניסה / היעדרות לאותו יום ---------- */
+async function openDay(d){
+  st.dayOpen = d;
+  let list = [];
+  try{ list = sortE(await db.list(d, d)); }catch(err){ list = sortE((st.monthList || []).filter(x => x.work_date === d)); }
+  st.dayList = list; Object.assign(REC, absRec(list).byId);
+  const dd = parseISO(d), tot = list.reduce((a, x) => a + minutesOf(x), 0);
+  $("#ckDayTitle").textContent = `יום ${DAYS[dd.getDay()]} ${dd.getDate()}.${dd.getMonth()+1}.${dd.getFullYear()}`;
+  $("#ckDayList").innerHTML = list.length ? `<table class="ck-tt">${TT_HEAD}<tbody>${list.map(ttRow).join("")}</tbody><tfoot><tr><td colspan="3">סה״כ היום</td><td class="ck-num">${fmtHM(tot)}</td></tr></tfoot></table>`
+    : '<div class="empty">אין דיווחים ביום הזה</div>';
+  const dlg = $("#ckDayDlg"); dlg.returnValue = ""; if(!dlg.open) dlg.showModal();
+}
+const dayTo = fn => { const d = st.dayOpen; $("#ckDayDlg").close("edit"); fn(d); };
+$("#ckDayAdd").onclick = () => dayTo(d => openEditor(null, d));
+$("#ckDayAbs").onclick = () => dayTo(d => openEditor(null, d, "absence"));
+$("#ckDayList").addEventListener("click", ev => { const r = ev.target.closest(".ck-trow"); if(!r) return; const x = findE(r.dataset.id); if(!x) return;
+  if(x.pending || String(x.id).startsWith("tmp-")) return alert("ההחתמה הזאת עוד לא עלתה לענן. אפשר לערוך אותה אחרי הסנכרון.");
+  dayTo(() => openEditor(x)); });
+$("#ckDayDlg").addEventListener("close", () => { if($("#ckDayDlg").returnValue !== "edit") st.dayOpen = null; });
+$("#ckMonthList").addEventListener("click", ev => { const r = ev.target.closest(".ck-dayrow"); if(r) openDay(r.dataset.date); });
+$("#ckMonthList").addEventListener("keydown", ev => { const r = ev.target.closest(".ck-dayrow"); if(r && ev.key === "Enter") openDay(r.dataset.date); });
 $("#ckTodayList").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.closest(".ck-trow")) ev.target.click(); });
 ["#ckTodayList","#ckMonthList"].forEach(sel => $(sel).addEventListener("click", ev => {
   const r = ev.target.closest(".ck-entry, .ck-row, .ck-trow"); if(r){ const x = findE(r.dataset.id);
@@ -4026,7 +4061,7 @@ $("#ckAddMonth").onclick = () => { const t = isoDate(new Date()); openEditor(nul
 $("#ckDlg").addEventListener("close", async () => {
   const act = $("#ckDlg").returnValue, x = st.editing;
   try{
-    if(act === "delete" && x){ if(!confirm("למחוק את הדיווח?")) return; await db.remove(x.id); }
+    if(act === "delete" && x){ if(!confirm("למחוק את הדיווח?")){ if(st.dayOpen) openDay(st.dayOpen); return; } await db.remove(x.id); }
     else if(act === "save"){
       const abs = document.querySelector('input[name="ckKind"]:checked').value === "absence";
       if(!$("#ckEdDate").value) throw new Error("צריך לבחור תאריך.");
@@ -4037,8 +4072,9 @@ $("#ckDlg").addEventListener("close", async () => {
         ? {work_date: $("#ckEdDate").value, workplace: $("#ckEdWp").value, time_in: part ? $("#ckEdIn").value : null, time_out: part ? $("#ckEdOut").value : null, absence: absT, note: $("#ckEdNote").value.trim() || null}
         : {work_date: $("#ckEdDate").value, workplace: $("#ckEdWp").value, time_in: $("#ckEdIn").value, time_out: $("#ckEdOut").value || null, absence: null, note: $("#ckEdNote").value.trim() || null};
       if(x) await db.update(x.id, row); else await db.insert(row);
-    } else return;
+    } else { if(st.dayOpen) openDay(st.dayOpen); return; }
     await refresh();
+    if(st.dayOpen) openDay(st.dayOpen);
   }catch(err){
     const m = (err && err.message) || "";
     const msg = /absence|null value in column "time_in"/i.test(m) ? "כדי לשמור ימי היעדרות צריך להריץ פעם אחת את הקובץ absence_update.sql ב-Supabase." : errMsg(err);
