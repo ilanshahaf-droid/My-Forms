@@ -443,6 +443,7 @@ dialog.ck-dlg form{padding:20px 18px}
 .ck-card{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;padding:10px 12px;border:1.5px solid var(--rule);background:color-mix(in srgb,var(--wp,var(--btn)) 8%,var(--card));transition:border-color .15s,box-shadow .15s}
 .ck-card.all{grid-column:1/-1;--wp:var(--btn)}
 .ck-card b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.ck-card .ck-ot{font-weight:700;color:var(--ink)}
 .ck-card span{font-size:12.5px;color:var(--soft);display:flex;align-items:center;gap:6px}
 .ck-card .ck-sw{width:9px;height:9px;border-radius:50%;background:var(--wp);display:inline-block;flex-shrink:0}
 .ck-card[aria-pressed="true"]{border-color:var(--wp);box-shadow:inset 0 0 0 1px var(--wp);background:color-mix(in srgb,var(--wp) 16%,var(--card))}
@@ -3860,6 +3861,15 @@ function renderToday(){
   tick();
 }
 
+/* ---------- שעות נוספות בק.ש.ר: ביום עבודה, מה שמעל 8 שעות ועד 10 = 125%, מה שמעל 10 = 150% ---------- */
+const isKsr = w => /ק\.?\s*ש\.?\s*ר/.test(w || "");
+function otOfDays(dayMin){ let h125 = 0, h150 = 0;
+  Object.values(dayMin).forEach(m => { h125 += Math.max(0, Math.min(m, 600) - 480); h150 += Math.max(0, m - 600); });
+  return { h125, h150 }; }
+function otOf(list){   // רשומות שעון (work_date, time_in, time_out)
+  const day = {}; list.forEach(x => { if(x.absence || !x.time_out || !isKsr(canonWp(x.workplace))) return; day[x.work_date] = (day[x.work_date] || 0) + minutesOf(x); });
+  return otOfDays(day); }
+const otTxt = o => `125%: ${fmtHM(o.h125)} · 150%: ${fmtHM(o.h150)}`;
 /* ---------- יומן ---------- */
 const daysTxt = n => n === 1 ? "יום אחד" : `${n} ימים`;
 function summarize(list){
@@ -3896,8 +3906,8 @@ async function loadMonth(){
   if(st.filter && !places.some(w => w.name === st.filter)) st.filter = null;
   const absTxt = Object.entries(s.abs).map(([k, n]) => `${absIcon(k)} ${k} ${n}`).join(" · ");
   $("#ckSum").innerHTML = `<button type="button" class="ck-card all" data-f=""><b class="ck-num">${fmtHM(s.total)}</b><span>הכול · ${daysTxt(s.days)} עבודה${absTxt ? " · " + absTxt : ""}</span></button>` +
-    places.map(w => { const x = s.by[w.name];
-      return `<button type="button" class="ck-card" data-f="${e(w.name)}" style="--wp:${w.color}"><b class="ck-num">${x ? fmtHM(x.min) : "0:00"}</b><span><i class="ck-sw"></i>${e(w.name)} · ${daysTxt(x ? x.days.size : 0)}</span></button>`; }).join("");
+    places.map(w => { const x = s.by[w.name], ot = isKsr(w.name) ? otOf(st.monthList.filter(y => canonWp(y.workplace) === w.name)) : null;
+      return `<button type="button" class="ck-card" data-f="${e(w.name)}" style="--wp:${w.color}"><b class="ck-num">${x ? fmtHM(x.min) : "0:00"}</b><span><i class="ck-sw"></i>${e(w.name)} · ${daysTxt(x ? x.days.size : 0)}</span>${ot ? `<span class="ck-ot ck-num"><bdi dir="ltr">125%: ${fmtHM(ot.h125)}</bdi></span><span class="ck-ot ck-num"><bdi dir="ltr">150%: ${fmtHM(ot.h150)}</bdi></span>` : ""}</button>`; }).join("");
   renderMonthList();
 }
 $("#ckSum").addEventListener("click", ev => {
@@ -4007,7 +4017,9 @@ function buildReport(o, entries){
     // ביום היעדרות: בהערה מופיע סוג ההיעדרות, ואם נבחר "אחר" – הסיבה שנכתבה ידנית
     note: x.absence ? (x.absence === "אחר" ? (x.note || "אחר") : x.absence) : (x.note || ""), iso: x.work_date }));
   const mk = (wp, rs) => { const abs = {}; rs.forEach(r => { if(r.absence) abs[r.absence] = (abs[r.absence] || 0) + 1; });
-    return {workplace: wp, rows: rs, totalMin: rs.reduce((a,r) => a + r.minutes, 0), days: new Set(rs.filter(r => !r.absence).map(r => r.iso)).size,
+    const dm = {}; rs.forEach(r => { if(!r.absence && r.out !== "—" && isKsr(r.workplace)) dm[r.iso] = (dm[r.iso] || 0) + r.minutes; });
+    const ot = otOfDays(dm), hasOt = rs.some(r => isKsr(r.workplace));
+    return {workplace: wp, rows: rs, h125: ot.h125, h150: ot.h150, hasOt, totalMin: rs.reduce((a,r) => a + r.minutes, 0), days: new Set(rs.filter(r => !r.absence).map(r => r.iso)).size,
       absDays: new Set(rs.filter(r => r.absence).map(r => r.iso)).size, abs}; };
   const groups = o.grouping === "byWp" ? o.workplaces.map(w => mk(w, rows.filter(r => r.workplace === w))).filter(g => g.rows.length) : [mk(null, rows)];
   const cols = [{k:"date",h:"תאריך",w:12}];
@@ -4021,6 +4033,9 @@ function buildReport(o, entries){
     groups, summary: o.workplaces.map(w => mk(w, rows.filter(r => r.workplace === w))), all: mk(null, rows), cols, o };
 }
 const cellVal = (r,k) => k === "hours" ? (r.absence || r.out === "—" ? "" : fmtHM(r.minutes)) : r[k];
+// עמודות 125% / 150% מופיעות בסיכום רק כשק.ש.ר בין המקומות של הדו"ח
+const otCols = rep => rep.summary.some(s => s.hasOt);
+const otCell = (s, k) => s.hasOt ? fmtHM(s[k]) : "—";
 const absSummary = g => Object.entries(g.abs || {}).map(([k, n]) => `${k}: ${n}`).join(", ");
 const totalCells = (rep, g) => { const hi = rep.cols.findIndex(c => c.k === "hours");
   return hi < 0 ? null : rep.cols.map((c,i) => i===0 ? "סה״כ" : i===hi ? fmtHM(g.totalMin) : i===1 ? `${g.days} ימים` : ""); };
@@ -4043,9 +4058,9 @@ function reportHTML(rep){
   rep.groups.forEach(g => { if(g.workplace) h += `<h2>${e(g.workplace)}</h2>`; h += table(g); });
   if(!rep.groups.length) h += "<p>אין דיווחים לחודש ולמקומות שנבחרו.</p>";
   if(rep.o.summary){
-    h += `<h2>סיכום</h2><table><thead><tr><th>מקום עבודה</th><th>ימי עבודה</th><th>סה״כ שעות</th><th>שעות (עשרוני)</th><th>ימי היעדרות</th></tr></thead><tbody>` +
-      rep.summary.map(s => `<tr><td>${e(s.workplace)}</td><td>${s.days}</td><td>${fmtHM(s.totalMin)}</td><td>${fmtDec(s.totalMin)}</td><td>${e(absSummary(s) || "—")}</td></tr>`).join("") +
-      `<tr class="tot"><td>סה״כ</td><td>${rep.all.days}</td><td>${fmtHM(rep.all.totalMin)}</td><td>${fmtDec(rep.all.totalMin)}</td><td>${e(absSummary(rep.all) || "—")}</td></tr></tbody></table>`;
+    h += `<h2>סיכום</h2><table><thead><tr><th>מקום עבודה</th><th>ימי עבודה</th><th>סה״כ שעות</th><th>שעות (עשרוני)</th>${otCols(rep) ? "<th>125%</th><th>150%</th>" : ""}<th>ימי היעדרות</th></tr></thead><tbody>` +
+      rep.summary.map(s => `<tr><td>${e(s.workplace)}</td><td>${s.days}</td><td>${fmtHM(s.totalMin)}</td><td>${fmtDec(s.totalMin)}</td>${otCols(rep) ? `<td>${otCell(s,"h125")}</td><td>${otCell(s,"h150")}</td>` : ""}<td>${e(absSummary(s) || "—")}</td></tr>`).join("") +
+      `<tr class="tot"><td>סה״כ</td><td>${rep.all.days}</td><td>${fmtHM(rep.all.totalMin)}</td><td>${fmtDec(rep.all.totalMin)}</td>${otCols(rep) ? `<td>${otCell(rep.all,"h125")}</td><td>${otCell(rep.all,"h150")}</td>` : ""}<td>${e(absSummary(rep.all) || "—")}</td></tr></tbody></table>`;
   }
   if(rep.o.sign) h += `<div class="sign"><div>${rep.o.sig && rep.o.sigData ? `<img src="${e(rep.o.sigData)}" alt="">` : ""}<div class="ln">חתימת העובד</div></div><div><div class="ln">חתימת הממונה</div></div></div>`;
   return h + "</div>";
@@ -4100,9 +4115,10 @@ async function makeDocx(rep){
   if(!rep.groups.length) ch.push(P("אין דיווחים לחודש ולמקומות שנבחרו."));
   if(rep.o.summary){
     ch.push(P("סיכום", { size: 26, bold: true, color: NAVY, before: 300 }));
-    ch.push(table(["מקום עבודה","ימי עבודה","סה״כ שעות","שעות (עשרוני)","ימי היעדרות"],
-      rep.summary.map(s => [s.workplace, String(s.days), fmtHM(s.totalMin), fmtDec(s.totalMin), absSummary(s) || "—"]), [24,15,15,16,30],
-      ["סה״כ", String(rep.all.days), fmtHM(rep.all.totalMin), fmtDec(rep.all.totalMin), absSummary(rep.all) || "—"]));
+    const oc = otCols(rep), ot = s => oc ? [otCell(s,"h125"), otCell(s,"h150")] : [];
+    ch.push(table(["מקום עבודה","ימי עבודה","סה״כ שעות","שעות (עשרוני)", ...(oc ? ["125%","150%"] : []), "ימי היעדרות"],
+      rep.summary.map(s => [s.workplace, String(s.days), fmtHM(s.totalMin), fmtDec(s.totalMin), ...ot(s), absSummary(s) || "—"]), oc ? [20,12,13,13,11,11,20] : [24,15,15,16,30],
+      ["סה״כ", String(rep.all.days), fmtHM(rep.all.totalMin), fmtDec(rep.all.totalMin), ...ot(rep.all), absSummary(rep.all) || "—"]));
   }
   if(rep.o.sign){
     ch.push(P("", { after: 500 }));
@@ -4156,14 +4172,15 @@ async function makeXlsx(rep){
   });
   if(rep.o.summary){
     const ws = wb.addWorksheet("סיכום", { views: [{ rightToLeft: true }] });
-    ws.columns = [{ width: 18 }, { width: 12 }, { width: 14 }, { width: 14 }, { width: 26 }];
-    ws.mergeCells("A1:E1"); const t = ws.getCell("A1"); t.value = `סיכום · ${rep.month}`; t.font = { bold: true, size: 15, color: { argb: NAVY } }; t.alignment = { horizontal: "center" };
-    const h = setRow(ws, 3, ["מקום עבודה","ימי עבודה","סה״כ שעות","שעות (עשרוני)","ימי היעדרות"]);
+    const oc = otCols(rep), NC = oc ? 7 : 5;
+    ws.columns = oc ? [{ width: 18 }, { width: 12 }, { width: 14 }, { width: 14 }, { width: 10 }, { width: 10 }, { width: 26 }] : [{ width: 18 }, { width: 12 }, { width: 14 }, { width: 14 }, { width: 26 }];
+    ws.mergeCells(oc ? "A1:G1" : "A1:E1"); const t = ws.getCell("A1"); t.value = `סיכום · ${rep.month}`; t.font = { bold: true, size: 15, color: { argb: NAVY } }; t.alignment = { horizontal: "center" };
+    const h = setRow(ws, 3, ["מקום עבודה","ימי עבודה","סה״כ שעות","שעות (עשרוני)", ...(oc ? ["125%","150%"] : []), "ימי היעדרות"]);
     h.eachCell(c => { c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = fill(NAVY); c.alignment = { horizontal: "center" }; c.border = box; });
     let r = 4;
     [...rep.summary, { ...rep.all, workplace: "סה״כ", tot: true }].forEach(s => {
-      const row = setRow(ws, r++, [s.workplace, s.days, fmtHM(s.totalMin), hrsNum(s.totalMin), absSummary(s) || "—"]);
-      for(let i = 1; i <= 5; i++){ const c = row.getCell(i); c.border = box; c.alignment = { horizontal: "center" }; if(s.tot){ c.font = { bold: true }; c.fill = fill("FFE3EAF3"); } }
+      const row = setRow(ws, r++, [s.workplace, s.days, fmtHM(s.totalMin), hrsNum(s.totalMin), ...(oc ? [otCell(s,"h125"), otCell(s,"h150")] : []), absSummary(s) || "—"]);
+      for(let i = 1; i <= NC; i++){ const c = row.getCell(i); c.border = box; c.alignment = { horizontal: "center" }; if(s.tot){ c.font = { bold: true }; c.fill = fill("FFE3EAF3"); } }
       row.getCell(4).numFmt = "0.00";
     });
   }
