@@ -443,6 +443,7 @@ dialog.ck-dlg form{padding:20px 18px}
 .ck-card{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;padding:10px 12px;border:1.5px solid var(--rule);background:color-mix(in srgb,var(--wp,var(--btn)) 8%,var(--card));transition:border-color .15s,box-shadow .15s}
 .ck-card.all{grid-column:1/-1;--wp:var(--btn)}
 .ck-card b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.ck-month tfoot .ck-otrow td{font-size:.9em;padding-top:2px}
 .ck-card .ck-ot{font-weight:700;color:var(--ink)}
 .ck-card span{font-size:12.5px;color:var(--soft);display:flex;align-items:center;gap:6px}
 .ck-card .ck-sw{width:9px;height:9px;border-radius:50%;background:var(--wp);display:inline-block;flex-shrink:0}
@@ -3880,6 +3881,12 @@ function summarize(list){
     const m = minutesOf(x); total += m; days.add(x.work_date); by[w].min += m; by[w].days.add(x.work_date); });
   return {by, total, days: days.size, abs};
 }
+// שורות 125% / 150% בתחתית הרשימה – כשמוצג ק.ש.ר (מסונן) או כשיש בחודש דיווחים של ק.ש.ר
+function otFoot(list, f){
+  if(f ? !isKsr(f) : !list.some(x => isKsr(canonWp(x.workplace)))) return "";
+  const o = otOf(list), lb = f ? "" : " (ק.ש.ר)";
+  return `<tr class="ck-otrow"><td colspan="3">מתוכן שעות 125%${lb}</td><td class="ck-num">${fmtHM(o.h125)}</td></tr><tr class="ck-otrow"><td colspan="3">מתוכן שעות 150%${lb}</td><td class="ck-num">${fmtHM(o.h150)}</td></tr>`;
+}
 function renderMonthList(){
   const f = st.filter, list = st.monthList.filter(x => !f || canonWp(x.workplace) === f);
   document.querySelectorAll("#ckSum [data-f]").forEach(b => b.setAttribute("aria-pressed", (b.dataset.f || null) === (f || null) ? "true" : "false"));
@@ -3893,7 +3900,7 @@ function renderMonthList(){
     const items = byDay[dt], d = parseISO(dt), tot = items.reduce((a, x) => a + minutesOf(x), 0), onlyAbs = items.every(x => x.absence);
     return `<tbody class="ck-dayblock${dt === today ? " today" : ""}${onlyAbs ? " absday" : ""}"><tr class="ck-dayrow"><td colspan="3"><b>יום ${DAYS[d.getDay()]}</b> <span class="ck-num">${d.getDate()}.${d.getMonth()+1}</span>${dt === today ? ' <span class="ck-today">היום</span>' : ""}</td><td class="ck-num">${onlyAbs ? absIcon(items[0].absence) : fmtHM(tot)}</td></tr>` +
       items.map(ttRow).join("") + `</tbody>`;
-  }).join("") + `<tfoot><tr><td colspan="3">סה״כ ${f ? e(f) : "החודש"}</td><td class="ck-num">${fmtHM(total)}</td></tr></tfoot></table>`;
+  }).join("") + `<tfoot><tr><td colspan="3">סה״כ ${f ? e(f) : "החודש"}</td><td class="ck-num">${fmtHM(total)}</td></tr>${otFoot(list, f)}</tfoot></table>`;
 }
 async function loadMonth(){
   $("#ckMonthTitle").textContent = mLabel(st.month);
