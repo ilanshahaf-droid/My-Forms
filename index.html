@@ -48,15 +48,15 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
 }
 *,*::before,*::after{box-sizing:inherit}
 [hidden]{display:none !important}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px)}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Assistant",Arial,"Segoe UI",sans-serif}
 main{max-width:480px;margin:0 auto;padding:16px 16px 72px}
 h1,h2{font-family:"Assistant",Arial,sans-serif;font-weight:700;margin:0}
-header{position:relative;padding:20px 4px 16px;text-align:center}
-.logo{position:relative;width:120px;height:142px;margin:10px auto 18px;overflow:hidden;background:#fff;border-radius:14px;box-shadow:0 0 0 10px #fff}
-.logo img{position:absolute;width:205px;height:205px;left:-45px;top:-37px;max-width:none}
-header h1{font-size:clamp(26px,7vw,34px);line-height:1.15;letter-spacing:-.3px;color:var(--ink)}
-header p{margin:8px auto 0;color:var(--soft);max-width:28em;font-size:14px;line-height:1.5}
+header{position:relative;padding:6px 4px 12px;text-align:center}
+.logo{position:relative;width:84px;height:99px;margin:8px auto 12px;overflow:hidden;background:#fff;border-radius:14px;box-shadow:0 0 0 10px #fff}
+.logo img{position:absolute;width:144px;height:144px;left:-32px;top:-26px;max-width:none}
+header h1{font-size:clamp(21px,5.6vw,26px);line-height:1.15;letter-spacing:-.3px;color:var(--ink)}
+header p{margin:4px auto 0;color:var(--soft);max-width:28em;font-size:13px;line-height:1.5}
 .stamp{display:none}
 section.step{background:var(--card);border:1px solid var(--rule);border-radius:18px;margin:14px 0;padding:20px 18px;
   position:relative;box-shadow:0 1px 3px rgba(15,23,42,.04)}
@@ -126,7 +126,10 @@ input[type=email],input[type=password]{font:inherit;color:var(--ink);background:
 .month .bar{margin-top:0}
 .month .bar button{font-size:14px;padding:5px 10px}
 .month .bar button.del{border-color:var(--stamp);color:var(--stamp)}
-.modes{display:grid !important;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 18px;border:none;border-radius:999px;overflow:visible;background:var(--rule);padding:4px}
+/* פס הניווט קבוע בראש העמוד */
+.modes-bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:var(--paper);margin:0 -16px 16px;padding:8px 16px 10px;box-shadow:0 6px 12px -10px rgba(15,23,42,.35)}
+body.locked .modes-bar{display:none}
+.modes{display:grid !important;grid-template-columns:repeat(3,1fr);gap:4px;margin:0;border:none;border-radius:999px;overflow:visible;background:var(--rule);padding:4px}
 .modes button{flex:1;justify-content:center;border:none;border-radius:999px;padding:11px 6px;font-size:14px;line-height:1.25;white-space:nowrap;font-family:inherit;font-weight:600;cursor:pointer;background:transparent;color:var(--soft);transition:all .2s}
 .modes button[aria-current="page"]{background:var(--btn);color:var(--btn-ink);box-shadow:0 2px 10px rgba(30,64,175,.3)}
 
@@ -537,6 +540,13 @@ dialog.ck-dlg form{padding:20px 18px}
   <p>אפליקציה למילוי טפסים לשימוש השוטף של הפסיכולוג</p>
   <span class="stamp">טפסים</span>
 </header>
+<div class="modes-bar">
+<nav class="modes" aria-label="ניווט ראשי">
+  <button type="button" data-mode="dash" aria-current="page">לוח בקרה</button>
+  <button type="button" data-mode="forms">טפסים</button>
+  <button type="button" data-mode="files">קבצים בענן</button>
+</nav>
+</div>
 
 <!-- כרטיס שעון מהיר – ראש לוח הבקרה -->
 <section class="step tab m-dash ck-quick" id="ckQuick">
@@ -551,11 +561,6 @@ dialog.ck-dlg form{padding:20px 18px}
   <div class="ck-qlinks"><button type="button" class="x" id="ckQAbs">🤒 לא עובד היום</button><button type="button" class="x" id="ckQMore">יומן חודשי ודו״ח ‹</button></div>
 </section>
 
-<nav class="modes" aria-label="ניווט ראשי">
-  <button type="button" data-mode="dash" aria-current="page">לוח בקרה</button>
-  <button type="button" data-mode="forms">טפסים</button>
-  <button type="button" data-mode="files">קבצים בענן</button>
-</nav>
 <div class="acct" id="acct" hidden><span>מחובר: <b id="acctEmail"></b></span><span id="syncState" class="src"></span><button id="logout">התנתק</button></div>
 
 <!-- Back button – visible only when inside a specific form -->
