@@ -6,6 +6,7 @@
 <title>ממלא טפסים - שפ"ח חיפה</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1C2541">
+<script>try{ var u=JSON.parse(localStorage.getItem("ui_prefs")||"{}"); if(u.theme==="light"||u.theme==="dark") document.documentElement.setAttribute("data-theme",u.theme); }catch(e){}</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -327,6 +328,15 @@ dialog.ds-filldlg[open]{position:fixed;inset:auto 0 0 0;margin:0 auto;width:min(
 .cu-bottom{font-size:13.5px;display:flex;align-items:center;gap:6px}
 .cu-sig-btns{display:flex;flex-wrap:wrap;gap:6px}
 .cu-sig-btns button{font-size:13px;padding:6px 10px}
+.ui-swatches{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 2px}
+.ui-sw{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:2px solid transparent;border-radius:12px;padding:6px 6px 4px;cursor:pointer;color:var(--ink);font:inherit;font-size:12.5px;min-width:52px}
+.ui-sw i{display:block;width:30px;height:30px;border-radius:50%;background:var(--sw);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.ui-sw.on{border-color:var(--sw);background:var(--card)}
+.ui-order{display:flex;flex-direction:column;gap:6px}
+.ui-ord{display:flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:6px 10px}
+.ui-ord span{flex:1;font-size:15px}
+.ui-ord button{width:38px;height:34px;padding:0;justify-content:center;font-size:13px}
+.ui-ord button:disabled{opacity:.3}
 .drivebtn::before{content:"";width:16px;height:16px;background:conic-gradient(#0F9D58 0 33%,#F4B400 0 66%,#4285F4 0);clip-path:polygon(50% 0,100% 85%,0 85%);display:inline-block}
 .status a{color:inherit;font-weight:700}
 a.btnlink{font:600 15px "Assistant",Arial,sans-serif;border-radius:7px;border:1px solid var(--btn);background:var(--btn);color:var(--btn-ink);
@@ -586,6 +596,31 @@ dialog.ck-dlg form{padding:20px 18px}
   <div class="ck-warn" id="mfEmpty" hidden>👋 ברוכים הבאים! סמנו את הטפסים שאתם צריכים, והאפליקציה תציג רק אותם.</div>
   <div class="opts mf-opts" id="mfList"></div>
   <div class="status" id="mfStatus"></div>
+</section>
+
+<section class="step tab m-dash" id="uiSettings"><span class="punch">🎨</span>
+  <h2>עיצוב</h2>
+  <p class="hint">צבעים, גופן, גודל הכתב וסדר הטפסים. נשמר בחשבון, ועובר לכל המכשירים.</p>
+  <fieldset class="grp"><legend>מצב תצוגה</legend><div class="opts">
+    <label><input type="radio" name="uiTheme" value="auto"> אוטומטי (לפי הטלפון)</label>
+    <label><input type="radio" name="uiTheme" value="light"> ☀️ בהיר</label>
+    <label><input type="radio" name="uiTheme" value="dark"> 🌙 כהה</label>
+  </div></fieldset>
+  <label class="f">צבע עיקרי</label>
+  <div class="ui-swatches" id="uiAccent"></div>
+  <label class="f" for="uiFont">גופן</label>
+  <select id="uiFont"></select>
+  <fieldset class="grp"><legend>גודל כתב</legend><div class="opts">
+    <label><input type="radio" name="uiSize" value="0.9"> קטן</label>
+    <label><input type="radio" name="uiSize" value="1"> רגיל</label>
+    <label><input type="radio" name="uiSize" value="1.12"> גדול</label>
+    <label><input type="radio" name="uiSize" value="1.25"> גדול מאוד</label>
+  </div></fieldset>
+  <label class="f">סדר הטפסים</label>
+  <p class="hint" style="margin:0 0 6px">הסדר בלוח הבקרה, ברשימת הטפסים ובקבצים בענן.</p>
+  <div class="ui-order" id="uiOrder"></div>
+  <div class="bar" style="margin-top:12px"><button type="button" id="uiReset">איפוס לברירת המחדל</button></div>
+  <div class="status" id="uiStatus"></div>
 </section>
 
 <section class="step tab m-dash" id="s1"><span class="punch">👤</span>
@@ -3140,6 +3175,8 @@ function renderDash(){
       formOn("absence")&&card("הצהרה על היעדרות","🧾",L&&L.absence,()=>"","folderAbsence"),
       formOn("outside")&&card("בקשה להיתר עבודת חוץ","💼",L&&L.outside,()=>"","folderOutside"),
       formOn("custom")&&card("טופס בכתיבה עצמית","✍️",L&&L.custom,()=>"","folderCustom")].filter(Boolean);
+    { const ks=MY_FORMS.map(f=>f.k).filter(k=>k!=="clock"&&formOn(k)); cards.forEach((c,i)=>c.k=ks[i]);   // הסדר שנבחר בעיצוב
+      if(window.uiOrderKeys){ const o=uiOrderKeys(); cards.sort((a,b)=>o.indexOf(a.k)-o.indexOf(b.k)); } }
     if(!cards.length) box.innerHTML='<div class="empty" style="grid-column:1/-1">לא נבחרו טפסים. בחרו אותם ב"הטפסים שלי" למטה.</div>';
     else box.innerHTML="";
     cards.forEach(c=>{ const b=document.createElement("button"); b.className="dcard";
@@ -3330,7 +3367,7 @@ function showAuth(recovery){
 async function onLogin(u){
   cloud.user=u; document.body.classList.remove("locked"); $("#auth").hidden=true;
   $("#acct").hidden=false; $("#acctEmail").textContent=u.email; $("#files").hidden=false; $("#filesOff").hidden=true; renderDash();
-  pullMyForms();
+  pullMyForms(); if(window.UI) UI.pull();
   if(window.CK) CK.refresh();   // השעון קודם – בלי לחכות להורדת התבנית והפרופיל
   await cloudPullProfile(); await cloudPullTemplate(); await cloudPullSettings(); renderFiles();
 }
@@ -6576,6 +6613,111 @@ const origRender = renderFiles;
 renderFiles = async function(){ await origRender(); if(cloud.user) for(const k of Object.keys(VDIRS)){ try{ await drawVersions(k); }catch(_){} } };
 
 window.VER = { keep, asNew, keepPrev, resetChoice, syncOneoff, drawVersions };
+})();
+</script>
+<script>
+/* ================= עיצוב: מצב תצוגה, צבע, גופן, גודל כתב וסדר הטפסים ================= */
+(function(){
+const ACCENTS = {   // [בהיר: כפתור, הדגשה, רקע רך] [כהה: ...]
+  blue:   { name: "כחול",   l: ["#1E40AF","#3B82F6","#EFF6FF"], d: ["#3B82F6","#60A5FA","#1E3A5F"] },
+  teal:   { name: "טורקיז", l: ["#0F766E","#14B8A6","#F0FDFA"], d: ["#14B8A6","#2DD4BF","#134E4A"] },
+  green:  { name: "ירוק",   l: ["#047857","#10B981","#ECFDF5"], d: ["#10B981","#34D399","#064E3B"] },
+  violet: { name: "סגול",   l: ["#6D28D9","#8B5CF6","#F5F3FF"], d: ["#8B5CF6","#A78BFA","#3B2A6B"] },
+  pink:   { name: "ורוד",   l: ["#BE185D","#EC4899","#FDF2F8"], d: ["#EC4899","#F472B6","#5B1D3D"] },
+  orange: { name: "כתום",   l: ["#C2410C","#F97316","#FFF7ED"], d: ["#F97316","#FB923C","#5A2A0C"] },
+  slate:  { name: "אפור",   l: ["#334155","#64748B","#F1F5F9"], d: ["#64748B","#94A3B8","#1E293B"] }
+};
+const FONTS = {
+  Assistant: { name: "אסיסטנט (ברירת מחדל)", g: null },
+  Heebo: { name: "היבו", g: "Heebo:wght@400;600;700" },
+  Rubik: { name: "רוביק", g: "Rubik:wght@400;600;700" },
+  "Varela Round": { name: "ורלה עגול", g: "Varela+Round" },
+  Arimo: { name: "ארימו (כמו Arial)", g: null },
+  "Frank Ruhl Libre": { name: "פרנק רוהל (עם סריפים)", g: "Frank+Ruhl+Libre:wght@400;700" }
+};
+const SIZES = [["0.9","קטן"],["1","רגיל"],["1.12","גדול"],["1.25","גדול מאוד"]];
+const DEF = { theme: "auto", accent: "blue", font: "Assistant", size: "1", order: [] };
+const KEY = "ui_prefs";
+let U = { ...DEF };
+try{ U = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; }catch(_){}
+
+function css(){
+  const a = ACCENTS[U.accent] || ACCENTS.blue, v = ([b,f,s]) => `--btn:${b};--focus:${f};--blue-soft:${s};`;
+  const f = U.font !== "Assistant" ? `body,button,input,select,textarea,h1,h2,h3,.fsub,.ftitle,.dcard .dv,.modes button,.folder-head{font-family:"${U.font}",Arial,sans-serif !important}` : "";
+  return `:root{${v(a.l)}}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${v(a.d)}}}:root[data-theme="dark"]{${v(a.d)}}` + f
+    + (U.size !== "1" ? `body{zoom:${U.size}}` : "");
+}
+function loadFont(){
+  const g = (FONTS[U.font] || {}).g; if(!g || document.getElementById("uiFont_" + g)) return;
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.id = "uiFont_" + g;
+  l.href = `https://fonts.googleapis.com/css2?family=${g}&display=swap`; document.head.appendChild(l);
+}
+function apply(){
+  const r = document.documentElement;
+  if(U.theme === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", U.theme);
+  let st = document.getElementById("uiStyle"); if(!st){ st = document.createElement("style"); st.id = "uiStyle"; document.head.appendChild(st); }
+  st.textContent = css(); loadFont();
+  applyOrder();
+}
+/* ---- סדר הטפסים: רשימת הטפסים, הקבצים בענן ולוח הבקרה ---- */
+function orderKeys(){ const all = MY_FORMS.map(f => f.k), o = (U.order || []).filter(k => all.includes(k)); return [...o, ...all.filter(k => !o.includes(k))]; }
+function applyOrder(){
+  const keys = orderKeys();
+  const list = document.querySelector(".forms-list");
+  if(list) keys.forEach(k => { const b = list.querySelector(`.form-card-btn[data-open="${k}"]`); if(b) list.appendChild(b); });
+  const fw = document.getElementById("folderWork"), fp = fw && fw.parentElement;
+  if(fp) keys.forEach(k => { const f = MY_FORMS.find(x => x.k === k); const el = f && f.folder && document.getElementById(f.folder); if(el && el.parentElement === fp) fp.appendChild(el); });
+}
+window.uiOrderKeys = orderKeys;
+
+/* ---- שמירה: במכשיר ובחשבון ---- */
+async function push(){
+  try{ if(!cloud.user) return true;
+    const { error } = await cloud.sb.storage.from(BUCKET).upload(P("settings/ui.json"), new Blob([JSON.stringify(U)], { type: "application/json" }), { upsert: true, contentType: "application/json" });
+    return !error; }catch(_){ return false; }
+}
+async function pull(){
+  try{ if(!cloud.user) return;
+    const { data } = await cloud.sb.storage.from(BUCKET).download(P("settings/ui.json"));
+    if(data){ U = { ...DEF, ...JSON.parse(await data.text()) }; try{ localStorage.setItem(KEY, JSON.stringify(U)); }catch(_){} apply(); draw(); renderDash(); }
+    else if(localStorage.getItem(KEY)) push();
+  }catch(_){}
+}
+let tSave;
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(U)); }catch(_){}
+  apply(); draw(); renderDash();
+  clearTimeout(tSave); tSave = setTimeout(async () => { const ok = await push(); setStatus("#uiStatus", ok ? "נשמר." : "נשמר במכשיר, אבל השמירה בענן נכשלה.", ok ? "ok" : "err"); setTimeout(() => setStatus("#uiStatus", ""), 2200); }, 500);
+}
+
+/* ---- המסך ---- */
+function draw(){
+  const box = document.getElementById("uiSettings"); if(!box) return;
+  document.querySelectorAll('input[name="uiTheme"]').forEach(r => r.checked = r.value === U.theme);
+  document.querySelectorAll('input[name="uiSize"]').forEach(r => r.checked = r.value === U.size);
+  $("#uiAccent").innerHTML = Object.entries(ACCENTS).map(([k, a]) => `<button type="button" class="ui-sw${k === U.accent ? " on" : ""}" data-acc="${k}" style="--sw:${a.l[0]}" aria-pressed="${k === U.accent}" title="${a.name}"><i></i><span>${a.name}</span></button>`).join("");
+  $("#uiFont").innerHTML = Object.entries(FONTS).map(([k, f]) => `<option value="${esc(k)}" ${k === U.font ? "selected" : ""}>${esc(f.name)}</option>`).join("");
+  const on = myForms(), keys = orderKeys().filter(k => on.includes(k));
+  $("#uiOrder").innerHTML = keys.length ? keys.map((k, i) => { const f = MY_FORMS.find(x => x.k === k);
+    return `<div class="ui-ord" data-k="${k}"><span>${esc(f.label)}</span><button type="button" data-mv="-1" aria-label="למעלה" ${i ? "" : "disabled"}>▲</button><button type="button" data-mv="1" aria-label="למטה" ${i < keys.length - 1 ? "" : "disabled"}>▼</button></div>`; }).join("")
+    : '<div class="empty">בוחרים טפסים ב"הטפסים שלי", ואז אפשר לסדר אותם כאן.</div>';
+}
+function wire(){
+  document.querySelectorAll('input[name="uiTheme"]').forEach(r => r.addEventListener("change", () => { U.theme = r.value; save(); }));
+  document.querySelectorAll('input[name="uiSize"]').forEach(r => r.addEventListener("change", () => { U.size = r.value; save(); }));
+  $("#uiAccent").addEventListener("click", ev => { const b = ev.target.closest("[data-acc]"); if(b){ U.accent = b.dataset.acc; save(); } });
+  $("#uiFont").addEventListener("change", () => { U.font = $("#uiFont").value; save(); });
+  $("#uiOrder").addEventListener("click", ev => { const b = ev.target.closest("[data-mv]"); if(!b) return;
+    const on = myForms(), keys = orderKeys(), vis = keys.filter(k => on.includes(k)), k = b.closest(".ui-ord").dataset.k;
+    const i = vis.indexOf(k), j = i + (+b.dataset.mv); if(j < 0 || j >= vis.length) return;
+    [vis[i], vis[j]] = [vis[j], vis[i]];
+    let n = 0; U.order = keys.map(x => on.includes(x) ? vis[n++] : x); save();
+    const el = document.querySelector(`#uiOrder .ui-ord[data-k="${k}"] [data-mv="${b.dataset.mv}"]`); if(el && !el.disabled) el.focus(); });
+  $("#uiReset").onclick = () => { if(!confirm("להחזיר את העיצוב והסדר לברירת המחדל?")) return; U = { ...DEF, order: [] }; save(); };
+  document.getElementById("mfList").addEventListener("change", () => setTimeout(draw, 0));
+}
+apply(); wire(); draw(); try{ renderDash(); }catch(_){}
+window.UI = { pull, apply, draw };
 })();
 </script>
 </body>
