@@ -443,8 +443,10 @@ dialog.ck-dlg form{padding:20px 18px}
 .ck-card{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;padding:10px 12px;border:1.5px solid var(--rule);background:color-mix(in srgb,var(--wp,var(--btn)) 8%,var(--card));transition:border-color .15s,box-shadow .15s}
 .ck-card.all{grid-column:1/-1;--wp:var(--btn)}
 .ck-card b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.ck-month tfoot .ck-xrow td{color:var(--soft);font-style:italic}
 .ck-month tfoot .ck-otrow td{font-size:.9em;padding-top:2px}
 .ck-report .otnote{font-size:12px;color:#555;margin:6px 0 0}
+.ck-abshrs{font-size:.85em;color:var(--soft);white-space:nowrap}
 .ck-card .ck-ot{font-weight:700;color:var(--ink)}
 .ck-card span{font-size:12.5px;color:var(--soft);display:flex;align-items:center;gap:6px}
 .ck-card .ck-sw{width:9px;height:9px;border-radius:50%;background:var(--wp);display:inline-block;flex-shrink:0}
@@ -1452,8 +1454,8 @@ dialog.ck-dlg form{padding:20px 18px}
     <label class="f" for="ckEdDate">תאריך</label><input type="date" id="ckEdDate" required>
     <label class="f" for="ckEdWp">מקום עבודה</label><select id="ckEdWp"></select>
     <div id="ckEdTimes" class="row2" style="grid-template-columns:1fr 1fr">
-      <div><label class="f" for="ckEdIn">כניסה</label><input type="time" id="ckEdIn"></div>
-      <div><label class="f" for="ckEdOut">יציאה</label><input type="time" id="ckEdOut"></div>
+      <div><label class="f" for="ckEdIn" id="ckEdInLbl">כניסה</label><input type="time" id="ckEdIn"></div>
+      <div><label class="f" for="ckEdOut" id="ckEdOutLbl">יציאה</label><input type="time" id="ckEdOut"></div>
     </div>
     <div id="ckEdAbs" hidden>
       <label class="f">סוג ההיעדרות</label>
@@ -3586,8 +3588,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigat
 (function(){
 const ABSENCES = [
   { v: "מחלה", icon: "🤒" }, { v: "מחלת ילד", icon: "🧒" }, { v: "חופש", icon: "🏖️" },
-  { v: "מילואים", icon: "🎖️" }, { v: "השתלמות", icon: "📚" }, { v: "אחר", icon: "📝" }
+  { v: "מילואים", icon: "🎖️" }, { v: "השתלמות", icon: "📚" },
+  { v: "בדיקות לילד עם צרכים מיוחדים", icon: "🩺", partial: true }, { v: "אחר", icon: "📝" }
 ];
+const isPartial = a => !!(ABSENCES.find(x => x.v === a) || {}).partial;   // היעדרות לשעות (משעה–עד שעה), באותו יום עם עבודה
+const STD_DAY = 504;   // יום תקן בק.ש.ר: 8.40 שעות = 8:24
 const normAbs = a => a === "חופשה" ? "חופש" : a;   // שם קודם של הסוג
 const absIcon = a => (ABSENCES.find(x => x.v === a) || { icon: "📝" }).icon;
 const PALETTE = ["#2563EB","#059669","#D97706","#7C3AED","#DC2626","#0891B2","#DB2777","#65A30D"];
@@ -3608,7 +3613,10 @@ const wpKey = n => String(n || "").replace(/["'״׳`.\s]/g, "");
 const canonWp = n => { const k = wpKey(n), w = WORKPLACES.find(x => wpKey(x.name) === k); return w ? w.name : n; };
 const shortName = n => String(n).replace(/["'״׳.]/g, "").trim();
 const e = s => esc(s == null ? "" : s);
-function minutesOf(x){
+// דקות עבודה בלבד – רשומת היעדרות (גם חלקית, עם שעות) לא נספרת כשעות עבודה
+function minutesOf(x){ return x && x.absence ? 0 : rawMin(x); }
+const absMin = x => x && x.absence && isPartial(normAbs(x.absence)) ? rawMin(x) : 0;
+function rawMin(x){
   if(!x.time_in || !x.time_out) return 0;
   const [a,b] = t5(x.time_in).split(":").map(Number), [c,d] = t5(x.time_out).split(":").map(Number);
   let m = (c*60+d) - (a*60+b); if(m < 0) m += 1440; return m;
@@ -3617,7 +3625,7 @@ const fmtHM = m => `${Math.floor(m/60)}:${p2(m%60)}`;
 const hrsNum = m => Math.round(m/60*100)/100;
 const fmtDec = m => hrsNum(m).toFixed(2);
 function range(ym){ const [y,m] = ym.split("-").map(Number); return { from:`${y}-${p2(m)}-01`, to:`${y}-${p2(m)}-${p2(new Date(y,m,0).getDate())}` }; }
-const sortE = a => a.sort((x,y) => (x.work_date+(x.absence ? "" : t5(x.time_in))).localeCompare(y.work_date+(y.absence ? "" : t5(y.time_in))));
+const sortE = a => a.sort((x,y) => (x.work_date+(x.absence && !x.time_in ? "" : t5(x.time_in))).localeCompare(y.work_date+(y.absence && !y.time_in ? "" : t5(y.time_in))));
 
 /* ---------- נתונים: ענן כשמחוברים, אחרת במכשיר ---------- */
 // cloud מוגדר ב-const בסקריפט הראשי, ולכן אינו window.cloud – בודקים אותו ישירות
@@ -3845,7 +3853,7 @@ async function loadToday(){
 function ttRow(x){
   if(x.absence) return `<tr class="ck-trow ck-abs" data-id="${e(x.id)}" tabindex="0" style="--wp:${wpColor(x.workplace)}">
       <td class="wp"><span class="ck-rwp">${e(canonWp(x.workplace))}</span>${x.note ? `<span class="ck-tnote">${e(x.note)}</span>` : ""}</td>
-      <td colspan="3"><span class="ck-absbadge">${absIcon(x.absence)} ${e(x.absence)}</span></td></tr>`;
+      <td colspan="3"><span class="ck-absbadge">${absIcon(x.absence)} ${e(x.absence)}</span>${absMin(x) ? ` <span class="ck-num ck-abshrs">${t5(x.time_in)}–${t5(x.time_out)} · ${fmtHM(absMin(x))}</span>` : ""}</td></tr>`;
   return `<tr class="ck-trow" data-id="${e(x.id)}" tabindex="0" style="--wp:${wpColor(x.workplace)}">
       <td class="wp"><span class="ck-rwp">${e(canonWp(x.workplace))}</span>${x.note ? `<span class="ck-tnote">${e(x.note)}</span>` : ""}</td>
       <td class="ck-num">${t5(x.time_in)}</td>
@@ -3863,10 +3871,10 @@ function renderToday(){
   tick();
 }
 
-/* ---------- שעות נוספות בק.ש.ר: ביום עבודה, מה שמעל 8 שעות ועד 10 = 125%, מה שמעל 10 = 150% ---------- */
+/* ---------- שעות נוספות בק.ש.ר: ביום עבודה, מה שמעל יום התקן (8:24) ועד שעתיים נוספות = 125%, מעבר לזה (מעל 10:24) = 150% ---------- */
 const isKsr = w => /ק\.?\s*ש\.?\s*ר/.test(w || "");
 function otOfDays(dayMin){ let h125 = 0, h150 = 0;
-  Object.values(dayMin).forEach(m => { h125 += Math.max(0, Math.min(m, 600) - 480); h150 += Math.max(0, m - 600); });
+  Object.values(dayMin).forEach(m => { h125 += Math.max(0, Math.min(m, STD_DAY + 120) - STD_DAY); h150 += Math.max(0, m - STD_DAY - 120); });
   return { h125, h150 }; }
 function otOf(list){   // רשומות שעון (work_date, time_in, time_out)
   const day = {}; list.forEach(x => { if(x.absence || !x.time_out || !isKsr(canonWp(x.workplace))) return; day[x.work_date] = (day[x.work_date] || 0) + minutesOf(x); });
@@ -3887,7 +3895,11 @@ function otFoot(list, f){
   if(f ? !isKsr(f) : !list.some(x => isKsr(canonWp(x.workplace)))) return "";
   const o = otOf(list), lb = f ? "" : " (ק.ש.ר)";
   const ksrMin = list.filter(x => isKsr(canonWp(x.workplace))).reduce((a, x) => a + minutesOf(x), 0);
-  return `<tr class="ck-otrow"><td colspan="3">מתוכן שעות רגילות${lb}</td><td class="ck-num">${fmtHM(ksrMin - o.h125 - o.h150)}</td></tr><tr class="ck-otrow"><td colspan="3">מתוכן שעות 125%${lb}</td><td class="ck-num">${fmtHM(o.h125)}</td></tr><tr class="ck-otrow"><td colspan="3">מתוכן שעות 150%${lb}</td><td class="ck-num">${fmtHM(o.h150)}</td></tr>`;
+  const ks = list.filter(x => isKsr(canonWp(x.workplace)));
+  const vac = new Set(ks.filter(x => normAbs(x.absence) === "חופש").map(x => x.work_date)).size * STD_DAY, pa = ks.reduce((a, x) => a + absMin(x), 0);
+  const extra = (vac ? `<tr class="ck-otrow ck-xrow"><td colspan="3">שעות חופשה${lb} – לא כלולות בסה״כ</td><td class="ck-num">${fmtHM(vac)}</td></tr>` : "")
+    + (pa ? `<tr class="ck-otrow ck-xrow"><td colspan="3">היעדרות לבדיקות לילד${lb} – לא כלולה בסה״כ</td><td class="ck-num">${fmtHM(pa)}</td></tr>` : "");
+  return `<tr class="ck-otrow"><td colspan="3">מתוכן שעות רגילות${lb}</td><td class="ck-num">${fmtHM(ksrMin - o.h125 - o.h150)}</td></tr><tr class="ck-otrow"><td colspan="3">מתוכן שעות 125%${lb}</td><td class="ck-num">${fmtHM(o.h125)}</td></tr><tr class="ck-otrow"><td colspan="3">מתוכן שעות 150%${lb}</td><td class="ck-num">${fmtHM(o.h150)}</td></tr>` + extra;
 }
 function renderMonthList(){
   const f = st.filter, list = st.monthList.filter(x => !f || canonWp(x.workplace) === f);
@@ -3950,11 +3962,23 @@ $("#ckEdAbsType").innerHTML = ABSENCES.map((a, i) => `<label><input type="radio"
 function setKind(k){
   const r = document.querySelector(`input[name="ckKind"][value="${k}"]`); if(r) r.checked = true;
   const abs = k === "absence";
-  $("#ckEdTimes").hidden = abs; $("#ckEdAbs").hidden = !abs;
+  const part = abs && isPartial((document.querySelector('input[name="ckAbsType"]:checked') || {}).value);
+  $("#ckEdTimes").hidden = abs && !part; $("#ckEdAbs").hidden = !abs;
+  $("#ckEdInLbl").textContent = part ? "משעה" : "כניסה"; $("#ckEdOutLbl").textContent = part ? "עד שעה" : "יציאה";
   $("#ckEdNoteLbl").textContent = abs ? "סיבה / הערה" : "מיקום / הערה";
   $("#ckEdNote").placeholder = abs ? "למשל: שפעת, אישור מחלה יישלח" : "";
 }
 document.querySelectorAll('input[name="ckKind"]').forEach(r => r.addEventListener("change", () => setKind(r.value)));
+// בחירת היעדרות חלקית: מציעים את השעות שמשלימות את היום ליום תקן (8:24), מסוף העבודה של אותו יום
+$("#ckEdAbsType").addEventListener("change", () => {
+  setKind("absence");
+  const t = (document.querySelector('input[name="ckAbsType"]:checked') || {}).value; if(!isPartial(t) || st.editing) return;
+  const d = $("#ckEdDate").value, wp = $("#ckEdWp").value;
+  const work = [...(st.monthList || []), ...(st.today || [])].filter((x, i, a) => x.work_date === d && !x.absence && x.time_out && canonWp(x.workplace) === canonWp(wp) && a.findIndex(y => y.id === x.id) === i);
+  const done = work.reduce((a, x) => a + minutesOf(x), 0), end = work.map(x => t5(x.time_out)).sort().pop();
+  if(end && done < STD_DAY){ const [h, m] = end.split(":").map(Number), z = h * 60 + m + (STD_DAY - done);
+    $("#ckEdIn").value = end; $("#ckEdOut").value = `${p2(Math.floor(z / 60) % 24)}:${p2(z % 60)}`; }
+});
 function openEditor(x, date, kind){
   st.editing = x || null;
   kind = x ? (x.absence ? "absence" : "work") : (kind || "work");
@@ -3962,6 +3986,7 @@ function openEditor(x, date, kind){
   setKind(kind);
   { const a = normAbs(x && x.absence) || ABSENCES[0].v, rs = [...document.querySelectorAll('input[name="ckAbsType"]')];
     (rs.find(r => r.value === a) || rs.find(r => r.value === "אחר")).checked = true; }
+  setKind(kind);   // אחרי בחירת סוג ההיעדרות – בהיעדרות לשעות מופיעים שדות השעות
   $("#ckEdDate").value = x ? x.work_date : (date || isoDate(new Date()));
   const names = WORKPLACES.map(w => w.name); if(x && !names.includes(x.workplace)) names.push(x.workplace);
   $("#ckEdWp").innerHTML = names.map(n => `<option>${e(n)}</option>`).join("");
@@ -3992,8 +4017,10 @@ $("#ckDlg").addEventListener("close", async () => {
       const abs = document.querySelector('input[name="ckKind"]:checked').value === "absence";
       if(!$("#ckEdDate").value) throw new Error("צריך לבחור תאריך.");
       if(!abs && !$("#ckEdIn").value) throw new Error("צריך שעת כניסה.");
+      const absT = abs ? document.querySelector('input[name="ckAbsType"]:checked').value : null, part = abs && isPartial(absT);
+      if(part && (!$("#ckEdIn").value || !$("#ckEdOut").value)) throw new Error("בהיעדרות לשעות צריך משעה ועד שעה.");
       const row = abs
-        ? {work_date: $("#ckEdDate").value, workplace: $("#ckEdWp").value, time_in: null, time_out: null, absence: document.querySelector('input[name="ckAbsType"]:checked').value, note: $("#ckEdNote").value.trim() || null}
+        ? {work_date: $("#ckEdDate").value, workplace: $("#ckEdWp").value, time_in: part ? $("#ckEdIn").value : null, time_out: part ? $("#ckEdOut").value : null, absence: absT, note: $("#ckEdNote").value.trim() || null}
         : {work_date: $("#ckEdDate").value, workplace: $("#ckEdWp").value, time_in: $("#ckEdIn").value, time_out: $("#ckEdOut").value || null, absence: null, note: $("#ckEdNote").value.trim() || null};
       if(x) await db.update(x.id, row); else await db.insert(row);
     } else return;
@@ -4021,19 +4048,20 @@ function opts(){
 function buildReport(o, entries){
   entries = entries.map(x => ({ ...x, workplace: canonWp(x.workplace), absence: normAbs(x.absence) }));
   const rows = sortE(entries.filter(x => o.workplaces.includes(x.workplace))).map(x => ({
-    date: heDate(x.work_date), dow: dowOf(x.work_date), workplace: x.workplace, in: x.absence ? "" : t5(x.time_in),
-    out: x.absence ? "" : x.time_out ? t5(x.time_out) : "—", minutes: minutesOf(x), absence: x.absence || "",
+    date: heDate(x.work_date), dow: dowOf(x.work_date), workplace: x.workplace, in: x.absence ? (absMin(x) ? t5(x.time_in) : "") : t5(x.time_in),
+    out: x.absence ? (absMin(x) ? t5(x.time_out) : "") : x.time_out ? t5(x.time_out) : "—", minutes: minutesOf(x), absMin: absMin(x), absence: x.absence || "",
     // ביום היעדרות: בהערה מופיע סוג ההיעדרות, ואם נבחר "אחר" – הסיבה שנכתבה ידנית
-    note: x.absence ? (x.absence === "אחר" ? (x.note || "אחר") : x.absence) : (x.note || ""), iso: x.work_date }));
+    note: x.absence ? (x.absence === "אחר" ? (x.note || "אחר") : x.absence + (absMin(x) ? ` (${fmtHM(absMin(x))} שעות היעדרות)` : "") + (x.note && x.absence !== "אחר" ? " – " + x.note : "")) : (x.note || ""), iso: x.work_date }));
   const cum = {};
   rows.forEach(r => { r.reg = r.o125 = r.o150 = 0; if(r.absence || r.out === "—") return;
     if(!isKsr(r.workplace)){ r.reg = r.minutes; return; }
     const a = cum[r.iso] || 0, b = a + r.minutes, ov = (lo, hi) => Math.max(0, Math.min(b, hi) - Math.max(a, lo));
-    r.reg = ov(0, 480); r.o125 = ov(480, 600); r.o150 = ov(600, 1e9); cum[r.iso] = b; });
+    r.reg = ov(0, STD_DAY); r.o125 = ov(STD_DAY, STD_DAY + 120); r.o150 = ov(STD_DAY + 120, 1e9); cum[r.iso] = b; });
   const anyOt = rows.some(r => isKsr(r.workplace));
   const mk = (wp, rs) => { const abs = {}; rs.forEach(r => { if(r.absence) abs[r.absence] = (abs[r.absence] || 0) + 1; });
     const sum = k => rs.reduce((a,r) => a + (r[k] || 0), 0), hasOt = rs.some(r => isKsr(r.workplace));
-    return {workplace: wp, rows: rs, reg: sum("reg"), h125: sum("o125"), h150: sum("o150"), hasOt, totalMin: rs.reduce((a,r) => a + r.minutes, 0), days: new Set(rs.filter(r => !r.absence).map(r => r.iso)).size,
+    const vacMin = new Set(rs.filter(r => r.absence === "חופש" && isKsr(r.workplace)).map(r => r.iso)).size * STD_DAY;
+    return {workplace: wp, rows: rs, vacMin, partMin: sum("absMin"), reg: sum("reg"), h125: sum("o125"), h150: sum("o150"), hasOt, totalMin: rs.reduce((a,r) => a + r.minutes, 0), days: new Set(rs.filter(r => !r.absence).map(r => r.iso)).size,
       absDays: new Set(rs.filter(r => r.absence).map(r => r.iso)).size, abs}; };
   const groups = o.grouping === "byWp" ? o.workplaces.map(w => mk(w, rows.filter(r => r.workplace === w))).filter(g => g.rows.length) : [mk(null, rows)];
   const cols = [{k:"date",h:"תאריך",w:12}];
@@ -4054,7 +4082,10 @@ const cellVal = (r,k) => k === "hours" ? (r.absence || r.out === "—" ? "" : fm
 // עמודות 125% / 150% מופיעות בסיכום רק כשק.ש.ר בין המקומות של הדו"ח
 const otCols = rep => rep.summary.some(s => s.hasOt);
 const otCell = (s, k) => k === "reg" ? fmtHM(s.reg) : s.hasOt ? fmtHM(s[k]) : "—";
-const OT_NOTE = "סה״כ השעות כולל את כל השעות: השעות הרגילות + שעות 125% + שעות 150%.";
+const OT_NOTE = "סה״כ השעות כולל את כל שעות העבודה: השעות הרגילות + שעות 125% + שעות 150%.";
+// שורות מתחת לסיכום: שעות חופשה (יום תקן 8:24 לכל יום חופש בק.ש.ר) והיעדרות לשעות – לא כלולות בסה"כ השעות
+const xtraLines = rep => [ rep.all.vacMin ? `שעות חופשה (לא כלולות בסה״כ השעות): ${fmtHM(rep.all.vacMin)}` : "",
+  rep.all.partMin ? `שעות היעדרות – בדיקות לילד עם צרכים מיוחדים (לא כלולות בסה״כ השעות): ${fmtHM(rep.all.partMin)}` : "" ].filter(Boolean);
 const absSummary = g => Object.entries(g.abs || {}).map(([k, n]) => `${k}: ${n}`).join(", ");
 const totalCells = (rep, g) => { const hi = rep.cols.findIndex(c => c.k === "hours");
   const GK = { reg: "reg", o125: "h125", o150: "h150" };
@@ -4081,7 +4112,7 @@ function reportHTML(rep){
     h += `<h2>סיכום</h2><table><thead><tr><th>מקום עבודה</th><th>ימי עבודה</th><th>סה״כ שעות</th><th>שעות (עשרוני)</th>${otCols(rep) ? "<th>מתוכן רגילות</th><th>מתוכן 125%</th><th>מתוכן 150%</th>" : ""}<th>ימי היעדרות</th></tr></thead><tbody>` +
       rep.summary.map(s => `<tr><td>${e(s.workplace)}</td><td>${s.days}</td><td>${fmtHM(s.totalMin)}</td><td>${fmtDec(s.totalMin)}</td>${otCols(rep) ? `<td>${otCell(s,"reg")}</td><td>${otCell(s,"h125")}</td><td>${otCell(s,"h150")}</td>` : ""}<td>${e(absSummary(s) || "—")}</td></tr>`).join("") +
       `<tr class="tot"><td>סה״כ</td><td>${rep.all.days}</td><td>${fmtHM(rep.all.totalMin)}</td><td>${fmtDec(rep.all.totalMin)}</td>${otCols(rep) ? `<td>${otCell(rep.all,"reg")}</td><td>${otCell(rep.all,"h125")}</td><td>${otCell(rep.all,"h150")}</td>` : ""}<td>${e(absSummary(rep.all) || "—")}</td></tr></tbody></table>` +
-      (otCols(rep) ? `<p class="otnote">${OT_NOTE}</p>` : "");
+      (otCols(rep) ? `<p class="otnote">${OT_NOTE}</p>` : "") + xtraLines(rep).map(l => `<p class="otnote">${e(l)}</p>`).join("");
   }
   if(rep.o.sign) h += `<div class="sign"><div>${rep.o.sig && rep.o.sigData ? `<img src="${e(rep.o.sigData)}" alt="">` : ""}<div class="ln">חתימת העובד</div></div><div><div class="ln">חתימת הממונה</div></div></div>`;
   return h + "</div>";
@@ -4141,6 +4172,7 @@ async function makeDocx(rep){
       rep.summary.map(s => [s.workplace, String(s.days), fmtHM(s.totalMin), fmtDec(s.totalMin), ...ot(s), absSummary(s) || "—"]), oc ? [17,10,11,11,11,10,10,20] : [24,15,15,16,30],
       ["סה״כ", String(rep.all.days), fmtHM(rep.all.totalMin), fmtDec(rep.all.totalMin), ...ot(rep.all), absSummary(rep.all) || "—"]));
     if(oc) ch.push(P(OT_NOTE, { size: 18, before: 80 }));
+    xtraLines(rep).forEach(l => ch.push(P(l, { size: 18, before: 40 })));
   }
   if(rep.o.sign){
     ch.push(P("", { after: 500 }));
@@ -4208,7 +4240,7 @@ async function makeXlsx(rep){
       for(let i = 1; i <= NC; i++){ const c = row.getCell(i); c.border = box; c.alignment = { horizontal: "center" }; if(s.tot){ c.font = { bold: true }; c.fill = fill("FFE3EAF3"); } }
       row.getCell(4).numFmt = "0.00";
     });
-    if(oc){ const nr = ws.getRow(r + 1).getCell(1); nr.value = OT_NOTE; nr.font = { italic: true, color: { argb: "FF555555" } }; }
+    [...(oc ? [OT_NOTE] : []), ...xtraLines(rep)].forEach((l, i) => { const nr = ws.getRow(r + 1 + i).getCell(1); nr.value = l; nr.font = { italic: true, color: { argb: "FF555555" } }; });
   }
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
