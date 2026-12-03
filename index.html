@@ -4925,6 +4925,22 @@ function importBytes(bytes){
   }
   return out;
 }
+// הוספת מפגשים מקובץ: בלי כפילויות (אותו תאריך + אותו מודרך), עם השלמת תפקיד ומסגרת ממודרכים שכבר מוכרים
+function addSessions(rows){
+  let added = 0, dup = 0; const ms = mentees();
+  // "איילת ועביר" / "איילת, עביר" – מפגש נפרד לכל מודרך
+  rows = rows.flatMap(x => String(x.name).split(/\s*[,،;/]\s*|\s+ו(?=\S)/).map(n => n.trim()).filter(Boolean).map(n => ({ ...x, name: n })));
+  rows.forEach(x => {
+    const name = fullName(x.name);
+    if(HD.rows.some(r => r.date === x.date && normName(r.name || "") === normName(name))){ dup++; return; }
+    const m = ms.find(z => z.name === name) || {};
+    HD.rows.push({ date: x.date, name, role: x.role || m.role || "", setting: x.setting || m.setting || "",
+      mode: x.mode ? normMode(x.mode) : (m.mode || "פרונטלי"), held: normHeld(x.held), notes: x.notes || "" });
+    added++;
+  });
+  if(added){ rememberMentees(); sortRows(); render(); saveDraft(); }
+  return { added, dup };
+}
 if($("#hdFile")) $("#hdFile").onchange = async ev => {
   const files = [...ev.target.files]; if(!files.length) return;
   let added = 0, dup = 0, bad = 0; const ms = mentees();
@@ -5145,9 +5161,20 @@ function schParse(bytes){
 }
 $("#schFile").onchange = async ev => {
   const files = [...ev.target.files]; ev.target.value = ""; if(!files.length) return;
-  let all = [], bad = 0;
-  for(const f of files){ try{ if(!window.XLSX) throw 0; const r = schParse(new Uint8Array(await f.arrayBuffer())); if(r.length) all.push(...r); else bad++; }catch(_){ bad++; } }
-  if(!all.length) return setStatus("#schStatus", 'לא נמצאו פגישות בקובץ. צריך עמודות "תאריך" ו"תיאור" לפחות.', "err");
+  let all = [], bad = 0, sess = [];
+  for(const f of files){ try{ if(!window.XLSX) throw 0; const b = new Uint8Array(await f.arrayBuffer()), r = schParse(b);
+    if(r.length){ all.push(...r); continue; }
+    const s2 = importBytes(b); if(s2.length) sess.push(...s2); else bad++; }catch(_){ bad++; } }
+  if(sess.length){   // קובץ של מפגשי הדרכה (תאריך, שם המודרך, תפקיד…) – נכנס ישר לרשימת המפגשים
+    const { added, dup } = addSessions(sess);
+    const months = [...new Set(sess.map(x => x.date.slice(0,7)))].sort(), top = months[months.length - 1];
+    if(added && !sess.some(x => x.date.startsWith($("#hdMonth").value))){ $("#hdMonth").value = top; render(); saveDraft(); }
+    const parts = [added ? `נוספו ${added} מפגשי הדרכה לתיעוד` : "", dup ? `${dup} כבר היו ברשימה ודולגו` : ""].filter(Boolean);
+    setStatus("#schStatus", (parts.join(" · ") || "כל המפגשים בקובץ כבר היו ברשימה.") + (added ? ". הם מופיעים ב\"מפגשי ההדרכה\" למטה." : "."), added ? "ok" : "err");
+    if(added) setTimeout(() => $("#hdRows").scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+    if(!all.length) return;
+  }
+  if(!all.length) return setStatus("#schStatus", 'לא נמצאו פגישות בקובץ. צריך לו"ז (עמודות "תאריך" ו"תיאור"), או רשימת מפגשים (עמודות "תאריך" ו"שם המודרך").', "err");
   const kept = all.filter(i => inWindow(i) && !(SCH.hidden||[]).includes(i.id)), dropped = all.filter(i => !inWindow(i)).length;
   // מחליפים את מה שהיה באותם חודש+מערך, ושומרים החלטות קודמות (יומן / ריכוז) לפגישות שחזרו
   const keys = new Set(kept.map(i => i.date.slice(0,7) + "|" + i.wp)), old = {}; SCH.items.forEach(i => old[i.id] = i);
