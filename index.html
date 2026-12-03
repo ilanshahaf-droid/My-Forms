@@ -274,7 +274,10 @@ body.mf-empty #myForms{border:2px solid var(--btn)}
 .sg-item a.btnlink{text-decoration:none}
 
 .ds-pick{display:inline-flex;margin-top:6px;font-size:17px;padding:14px 20px !important}
-.ds-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;position:sticky;top:0;z-index:5;background:var(--card);padding:8px 0}
+.ds-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,0px));z-index:5;background:var(--card);padding:8px 0}
+.ds-pageinfo{grid-column:1/-1;font-size:13px;color:var(--soft);text-align:center;margin-top:-2px}
+.ds-itembar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:var(--blue-soft);border-radius:12px;padding:6px}
+.ds-itembar button{font-size:13px;padding:7px 10px}
 .ds-tools button{justify-content:center;font-weight:700}
 #dsPages{display:flex;flex-direction:column;gap:14px;margin-top:8px}
 .ds-page{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18);touch-action:pan-y;user-select:none}
@@ -970,6 +973,12 @@ dialog.ck-dlg form{padding:20px 18px}
     <button type="button" data-tool="draw">🖊️ חתימה ביד</button>
     <button type="button" data-tool="date">📅 תאריך</button>
     <button type="button" data-tool="text">🔤 כתיבה על הדף</button>
+    <div class="ds-pageinfo" id="dsPageInfo" hidden></div>
+    <div class="ds-itembar" id="dsItemBar" hidden>
+      <button type="button" data-ia="prev">⬆ לעמוד הקודם</button>
+      <button type="button" data-ia="next">⬇ לעמוד הבא</button>
+      <button type="button" data-ia="all">📑 לכל העמודים</button>
+    </div>
   </div>
   <div id="dsPages"></div>
 </section>
@@ -5998,7 +6007,7 @@ $("#dsName").addEventListener("input", () => { $("#dsName").dataset.auto = "0"; 
 /* ---------- עמודים ופריטים ---------- */
 function renderPages(){
   $("#dsPages").innerHTML = DS.pages.map((p, i) => `<div class="ds-page" data-p="${i}" style="aspect-ratio:${p.w}/${p.h}"><img class="bg" src="${p.src}" alt="עמוד ${i+1}"><span class="pn">${i+1}/${DS.pages.length}</span></div>`).join("");
-  DS.items.forEach(drawItem); drawFields();
+  DS.items.forEach(drawItem); drawFields(); setTimeout(() => { if(window.syncItemBarDS) syncItemBarDS(); }, 0);
 }
 function pageEl(i){ return document.querySelector(`.ds-page[data-p="${i}"]`); }
 function drawItem(it){
@@ -6010,17 +6019,57 @@ function drawItem(it){
   el.style.height = (it.w * it.ar * pg.w / pg.h * 100) + "%";
   el.classList.toggle("sel", DS.sel === it.id);
 }
-function select(id){ DS.sel = id; document.querySelectorAll(".ds-item").forEach(el => el.classList.toggle("sel", el.id === "dsi_" + id)); }
+function select(id){ DS.sel = id; document.querySelectorAll(".ds-item").forEach(el => el.classList.toggle("sel", el.id === "dsi_" + id)); syncItemBar(); }
+/* ---- מסמך של כמה עמודים: לאיזה עמוד ייכנס פריט חדש, והעברה / העתקה של פריט בין עמודים ---- */
+window.syncItemBarDS = () => syncItemBar();
+function syncItemBar(){
+  const it = DS.items.find(x => x.id === DS.sel), n = DS.pages.length, bar = $("#dsItemBar");
+  bar.hidden = !(it && n > 1);
+  if(it && n > 1){ bar.querySelector('[data-ia="prev"]').disabled = it.page === 0; bar.querySelector('[data-ia="next"]').disabled = it.page === n - 1; }
+  syncPageInfo();
+}
+function syncPageInfo(){
+  const el = $("#dsPageInfo"), n = DS.pages.length; el.hidden = n < 2; if(n < 2) return;
+  const it = DS.items.find(x => x.id === DS.sel);
+  el.textContent = it ? `הפריט שנבחר נמצא בעמוד ${it.page + 1} מתוך ${n}` : `חתימה / תאריך / טקסט חדשים ייכנסו לעמוד ${visiblePage() + 1} מתוך ${n} (העמוד שעל המסך)`;
+}
+let pgInfoT; document.addEventListener("scroll", () => { if(document.body.dataset.mode !== "docsign") return; clearTimeout(pgInfoT); pgInfoT = setTimeout(syncPageInfo, 120); }, { passive: true });
+function itemToPage(it, p){
+  const pg = DS.pages[p], h = it.w * it.ar * pg.w / pg.h; it.page = p; it.y = Math.min(1 - h, Math.max(0, it.y));
+  const el = document.getElementById("dsi_" + it.id); if(el) pageEl(p).appendChild(el); drawItem(it);
+}
+$("#dsItemBar").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-ia]"); if(!b) return; const it = DS.items.find(x => x.id === DS.sel); if(!it) return;
+  if(b.dataset.ia === "prev" || b.dataset.ia === "next"){
+    itemToPage(it, it.page + (b.dataset.ia === "next" ? 1 : -1)); select(it.id);
+    const el = document.getElementById("dsi_" + it.id); if(el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else {
+    let n = 0;
+    DS.pages.forEach((pg, p) => { if(p === it.page || DS.items.some(z => z.page === p && z.src === it.src && Math.abs(z.x - it.x) < .01 && Math.abs(z.y - it.y) < .01)) return;
+      const c = { ...it, id: uid(), page: p }; DS.items.push(c); itemToPage(c, p); n++; });
+    select(it.id); setStatus("#dsStatus", n ? `הפריט הועתק ל-${n} עמודים נוספים, באותו מקום.` : "הפריט כבר נמצא בכל העמודים.", "ok");
+  }
+  resetOut();
+});
 document.addEventListener("pointerdown", ev => { if(document.body.dataset.mode === "docsign" && !ev.target.closest(".ds-item") && !ev.target.closest(".ds-tools")) select(null); });
 function bindItem(el, it){
   el.querySelector(".del").addEventListener("pointerdown", ev => { ev.stopPropagation(); ev.preventDefault();
-    DS.items = DS.items.filter(x => x !== it); el.remove(); DS.sel = null; resetOut(); });
+    DS.items = DS.items.filter(x => x !== it); el.remove(); select(null); resetOut(); });
   const drag = (ev, mode) => {
     ev.preventDefault(); ev.stopPropagation(); select(it.id);
-    const box = pageEl(it.page).getBoundingClientRect(), sx = ev.clientX, sy = ev.clientY, o = { x: it.x, y: it.y, w: it.w };
-    const tgt = ev.currentTarget; tgt.setPointerCapture(ev.pointerId);
-    const pg = DS.pages[it.page], hOf = w => w * it.ar * pg.w / pg.h;
+    let box = pageEl(it.page).getBoundingClientRect(), sx = ev.clientX, sy = ev.clientY, o = { x: it.x, y: it.y, w: it.w };
+    const tgt = window; const pid = ev.pointerId;
+    let pg = DS.pages[it.page]; const hOf = w => w * it.ar * pg.w / pg.h;
     const mv = m => {
+      if(m.pointerId !== pid) return;
+      if(mode === "move"){   // האצבע עברה לעמוד אחר – החתימה עוברת איתה
+        const els = [...document.querySelectorAll(".ds-page")], ni = els.findIndex(p => { const r = p.getBoundingClientRect(); return m.clientY >= r.top && m.clientY <= r.bottom; });
+        if(ni >= 0 && ni !== it.page){
+          const gx = (sx - box.left) / box.width - o.x, gy = (sy - box.top) / box.height - o.y, nb = els[ni].getBoundingClientRect();
+          it.page = ni; pg = DS.pages[ni]; els[ni].appendChild(el);
+          it.x = Math.min(1 - it.w, Math.max(0, (m.clientX - nb.left) / nb.width - gx)); it.y = Math.min(1 - hOf(it.w), Math.max(0, (m.clientY - nb.top) / nb.height - gy));
+          box = nb; sx = m.clientX; sy = m.clientY; o = { x: it.x, y: it.y, w: it.w }; drawItem(it); syncItemBar(); return; }
+      }
       const dx = (m.clientX - sx) / box.width, dy = (m.clientY - sy) / box.height;
       if(mode === "move"){ it.x = Math.min(1 - it.w, Math.max(0, o.x + dx)); it.y = Math.min(1 - hOf(it.w), Math.max(0, o.y + dy)); }
       else { // הידית בפינה השמאלית-תחתונה: מגדילים שמאלה ולמטה, הפינה הימנית-עליונה נשארת במקום
@@ -6028,7 +6077,7 @@ function bindItem(el, it){
         it.w = w; it.x = right - w; }
       drawItem(it);
     };
-    const up = () => { tgt.removeEventListener("pointermove", mv); tgt.removeEventListener("pointerup", up); tgt.removeEventListener("pointercancel", up); resetOut(); };
+    const up = u => { if(u.pointerId !== pid) return; tgt.removeEventListener("pointermove", mv); tgt.removeEventListener("pointerup", up); tgt.removeEventListener("pointercancel", up); resetOut(); };
     tgt.addEventListener("pointermove", mv); tgt.addEventListener("pointerup", up); tgt.addEventListener("pointercancel", up);
   };
   el.addEventListener("pointerdown", ev => { if(!ev.target.closest(".rs") && !ev.target.closest(".del")) drag(ev, "move"); });
@@ -6050,6 +6099,7 @@ async function addItem(src, wFrac){
   const near = DS.items.filter(z => z.page === page && Math.abs(z.y - (midY - h / 2)) < 0.12).length;   // לא לערום פריטים זה על זה
   const it = { id: uid(), page, src, ar, w, x: Math.max(0, 0.5 - w / 2), y: Math.min(1 - h, Math.max(0, midY - h / 2 + near * 0.07)) };
   DS.items.push(it); drawItem(it); select(it.id); resetOut();
+  if(DS.pages.length > 1) setStatus("#dsStatus", `נוסף לעמוד ${page + 1}. אפשר לגרור לעמוד אחר, או להשתמש בכפתורי העמודים.`, "ok");
 }
 function textPng(t){
   const c = document.createElement("canvas"), x = c.getContext("2d"), f = '700 64px Arimo, Arial, sans-serif';
@@ -6619,6 +6669,12 @@ renderFiles = async function(){ await origRender(); if(cloud.user) for(const k o
 
 window.VER = { keep, asNew, keepPrev, resetChoice, syncOneoff, drawVersions };
 })();
+</script>
+<script>
+// גובה פס הניווט הקבוע – כדי שסרגלים דביקים אחרים ייעצרו מתחתיו
+(function(){ const bar = document.querySelector(".modes-bar"); if(!bar) return;
+  const set = () => document.documentElement.style.setProperty("--navh", (getComputedStyle(bar).display === "none" ? 0 : bar.offsetHeight) + "px");
+  set(); if(window.ResizeObserver) new ResizeObserver(set).observe(bar); addEventListener("resize", set); })();
 </script>
 <script>
 /* ================= עיצוב: מצב תצוגה, צבע, גופן, גודל כתב וסדר הטפסים ================= */
