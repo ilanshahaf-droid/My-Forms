@@ -276,11 +276,20 @@ body.mf-empty #myForms{border:2px solid var(--btn)}
 .ds-pick{display:inline-flex;margin-top:6px;font-size:17px;padding:14px 20px !important}
 .ds-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,0px));z-index:5;background:var(--card);padding:8px 0}
 .ds-pageinfo{grid-column:1/-1;font-size:13px;color:var(--soft);text-align:center;margin-top:-2px}
-.ds-itembar{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;background:var(--blue-soft);border-radius:12px;padding:6px}
+.ds-itembar{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;background:var(--blue-soft);border-radius:12px;padding:5px}
+.ds-ib-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.ds-nudge{flex-wrap:nowrap;align-items:center}
+.ds-nudge button{width:40px;height:36px;font-size:17px;padding:0;justify-content:center;touch-action:manipulation;user-select:none}
+.ds-sep{width:1px;height:24px;background:var(--rule);margin:0 2px}
+.ds-ibp button{font-size:12.5px;padding:6px 8px}
+.ds-zoom{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px}
+.ds-zoom button{padding:5px 11px;font-size:13.5px}
+.ds-zoom span{min-width:3.4em;text-align:center;font-weight:700;font-size:14px}
+.ds-zoomwrap{overflow-x:auto;overflow-y:visible;margin:0 -4px;padding:0 4px;-webkit-overflow-scrolling:touch}
 .ds-itembar button{font-size:13px;padding:7px 10px}
 .ds-tools button{justify-content:center;font-weight:700}
-#dsPages{display:flex;flex-direction:column;gap:14px;margin-top:8px}
-.ds-page{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18);touch-action:pan-y;user-select:none}
+#dsPages{display:flex;flex-direction:column;gap:14px;margin-top:8px;width:100%}
+.ds-page{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.18);touch-action:pan-x pan-y;user-select:none}
 .ds-page img.bg{display:block;width:100%;height:auto;pointer-events:none}
 .ds-page .pn{position:absolute;bottom:4px;inset-inline-start:6px;font-size:11px;color:#777;background:rgba(255,255,255,.8);padding:0 5px;border-radius:6px}
 .ds-item{position:absolute;touch-action:none;cursor:move;outline:1.5px dashed transparent}
@@ -973,14 +982,31 @@ dialog.ck-dlg form{padding:20px 18px}
     <button type="button" data-tool="draw">🖊️ חתימה ביד</button>
     <button type="button" data-tool="date">📅 תאריך</button>
     <button type="button" data-tool="text">🔤 כתיבה על הדף</button>
+    <div class="ds-zoom" id="dsZoom" hidden>
+      <button type="button" data-z="-1" aria-label="הקטנת התצוגה">🔍−</button>
+      <span id="dsZoomLbl">100%</span>
+      <button type="button" data-z="1" aria-label="הגדלת התצוגה">🔍+</button>
+      <button type="button" data-z="0">רוחב המסך</button>
+    </div>
     <div class="ds-pageinfo" id="dsPageInfo" hidden></div>
     <div class="ds-itembar" id="dsItemBar" hidden>
-      <button type="button" data-ia="prev">⬆ לעמוד הקודם</button>
-      <button type="button" data-ia="next">⬇ לעמוד הבא</button>
-      <button type="button" data-ia="all">📑 לכל העמודים</button>
+      <div class="ds-ib-row ds-nudge" title="גודל והזזה עדינה – אפשר להחזיק את החצים לחוצים">
+        <button type="button" data-ia="smaller" aria-label="הקטנת הפריט" title="קטן יותר">➖</button>
+        <button type="button" data-ia="bigger" aria-label="הגדלת הפריט" title="גדול יותר">➕</button>
+        <span class="ds-sep"></span>
+        <button type="button" data-nx="1" aria-label="ימינה">→</button>
+        <button type="button" data-ny="-1" aria-label="למעלה">↑</button>
+        <button type="button" data-ny="1" aria-label="למטה">↓</button>
+        <button type="button" data-nx="-1" aria-label="שמאלה">←</button>
+      </div>
+      <div class="ds-ib-row ds-ibp" id="dsIbPages">
+        <button type="button" data-ia="prev">⬆ עמוד קודם</button>
+        <button type="button" data-ia="next">⬇ עמוד הבא</button>
+        <button type="button" data-ia="all">📑 כל העמודים</button>
+      </div>
     </div>
   </div>
-  <div id="dsPages"></div>
+  <div class="ds-zoomwrap" id="dsZoomWrap"><div id="dsPages"></div></div>
 </section>
 
 <section class="step tab m-docsign" id="ds3" hidden><span class="punch">3</span>
@@ -6024,7 +6050,7 @@ function select(id){ DS.sel = id; document.querySelectorAll(".ds-item").forEach(
 window.syncItemBarDS = () => syncItemBar();
 function syncItemBar(){
   const it = DS.items.find(x => x.id === DS.sel), n = DS.pages.length, bar = $("#dsItemBar");
-  bar.hidden = !(it && n > 1);
+  bar.hidden = !it; $("#dsIbPages").hidden = n < 2; $("#dsZoom").hidden = !n;
   if(it && n > 1){ bar.querySelector('[data-ia="prev"]').disabled = it.page === 0; bar.querySelector('[data-ia="next"]').disabled = it.page === n - 1; }
   syncPageInfo();
 }
@@ -6038,8 +6064,42 @@ function itemToPage(it, p){
   const pg = DS.pages[p], h = it.w * it.ar * pg.w / pg.h; it.page = p; it.y = Math.min(1 - h, Math.max(0, it.y));
   const el = document.getElementById("dsi_" + it.id); if(el) pageEl(p).appendChild(el); drawItem(it);
 }
+/* ---- זום על המסמך: מגדילים את הדפים, והחתימות (שממוקמות באחוזים) גדלות איתם ---- */
+const ZOOMS = [1, 1.5, 2, 2.5, 3]; let zoomI = 0;
+function setZoom(i){
+  i = Math.max(0, Math.min(ZOOMS.length - 1, i)); const wrap = $("#dsZoomWrap"), pages = $("#dsPages");
+  const it = DS.items.find(x => x.id === DS.sel), el = it && document.getElementById("dsi_" + it.id);
+  // נקודת העיגון: הפריט שנבחר, או אמצע המסך
+  const r0 = pages.getBoundingClientRect(), ax = el ? null : (innerWidth / 2 - r0.left) / r0.width, ay = el ? null : (innerHeight / 2 - r0.top) / r0.height;
+  zoomI = i; pages.style.width = (ZOOMS[i] * 100) + "%"; $("#dsZoomLbl").textContent = Math.round(ZOOMS[i] * 100) + "%";
+  $("#dsZoom").querySelector('[data-z="-1"]').disabled = i === 0; $("#dsZoom").querySelector('[data-z="1"]').disabled = i === ZOOMS.length - 1;
+  if(el) el.scrollIntoView({ block: "center", inline: "center" });
+  else { const r1 = pages.getBoundingClientRect(); scrollBy(0, r1.top + ay * r1.height - innerHeight / 2); wrap.scrollLeft += (r1.left + ax * r1.width) - innerWidth / 2; }
+  syncPageInfo();
+}
+$("#dsZoom").addEventListener("click", ev => { const b = ev.target.closest("[data-z]"); if(!b) return; const z = +b.dataset.z; setZoom(z ? zoomI + z : 0); });
+/* ---- גודל והזזה עדינה של הפריט שנבחר ---- */
+function itemScale(it, k){
+  const pg = DS.pages[it.page], hOf = w => w * it.ar * pg.w / pg.h, cx = it.x + it.w / 2, cy = it.y + hOf(it.w) / 2;
+  let w = Math.max(0.03, Math.min(1, it.w * k)); if(hOf(w) > 1) w = pg.h / pg.w / it.ar;
+  it.w = w; it.x = Math.min(1 - w, Math.max(0, cx - w / 2)); it.y = Math.min(1 - hOf(w), Math.max(0, cy - hOf(w) / 2)); drawItem(it); resetOut();
+}
+function itemNudge(it, dx, dy){
+  const pg = DS.pages[it.page], h = it.w * it.ar * pg.w / pg.h, st = 0.004 / ZOOMS[zoomI] * 1.5;
+  it.x = Math.min(1 - it.w, Math.max(0, it.x + dx * st)); it.y = Math.min(1 - h, Math.max(0, it.y + dy * st * pg.w / pg.h)); drawItem(it);
+}
+let nudgeT = null;
+$("#dsItemBar").addEventListener("pointerdown", ev => {
+  const b = ev.target.closest("[data-nx],[data-ny]"); if(!b) return; ev.preventDefault();
+  const it = DS.items.find(x => x.id === DS.sel); if(!it) return; const dx = +(b.dataset.nx || 0), dy = +(b.dataset.ny || 0);
+  itemNudge(it, dx, dy); clearInterval(nudgeT); let n = 0;
+  nudgeT = setInterval(() => { if(++n > 4) itemNudge(it, dx, dy); }, 70);   // החזקה – הזזה רציפה
+  const stop = () => { clearInterval(nudgeT); nudgeT = null; resetOut(); removeEventListener("pointerup", stop); removeEventListener("pointercancel", stop); };
+  addEventListener("pointerup", stop); addEventListener("pointercancel", stop);
+});
 $("#dsItemBar").addEventListener("click", ev => {
   const b = ev.target.closest("[data-ia]"); if(!b) return; const it = DS.items.find(x => x.id === DS.sel); if(!it) return;
+  if(b.dataset.ia === "smaller" || b.dataset.ia === "bigger"){ itemScale(it, b.dataset.ia === "bigger" ? 1.15 : 1 / 1.15); return; }
   if(b.dataset.ia === "prev" || b.dataset.ia === "next"){
     itemToPage(it, it.page + (b.dataset.ia === "next" ? 1 : -1)); select(it.id);
     const el = document.getElementById("dsi_" + it.id); if(el) el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -6097,7 +6157,8 @@ async function addItem(src, wFrac){
   const w = wFrac, h = w * ar * pg.w / pg.h, el = pageEl(page), r = el.getBoundingClientRect();
   const midY = Math.min(1, Math.max(0, ((Math.min(r.bottom, innerHeight) + Math.max(r.top, 0)) / 2 - r.top) / r.height));
   const near = DS.items.filter(z => z.page === page && Math.abs(z.y - (midY - h / 2)) < 0.12).length;   // לא לערום פריטים זה על זה
-  const it = { id: uid(), page, src, ar, w, x: Math.max(0, 0.5 - w / 2), y: Math.min(1 - h, Math.max(0, midY - h / 2 + near * 0.07)) };
+  const midX = Math.min(1, Math.max(0, ((Math.min(r.right, innerWidth) + Math.max(r.left, 0)) / 2 - r.left) / r.width));
+  const it = { id: uid(), page, src, ar, w, x: Math.min(1 - w, Math.max(0, midX - w / 2)), y: Math.min(1 - h, Math.max(0, midY - h / 2 + near * 0.07)) };
   DS.items.push(it); drawItem(it); select(it.id); resetOut();
   if(DS.pages.length > 1) setStatus("#dsStatus", `נוסף לעמוד ${page + 1}. אפשר לגרור לעמוד אחר, או להשתמש בכפתורי העמודים.`, "ok");
 }
@@ -6109,9 +6170,9 @@ function textPng(t){
 }
 document.querySelector(".ds-tools").addEventListener("click", async ev => {
   const b = ev.target.closest("[data-tool]"); if(!b || !DS.pages.length) return; const t = b.dataset.tool;
-  if(t === "mysig"){ const s = store.get("att_sig"); if(!s) return setStatus("#dsLoadStatus", 'אין חתימה שמורה. אפשר להוסיף אותה ב"הפרטים שלי" בלוח הבקרה, או לחתום ביד.', "err"); await addItem(s, 0.28); }
+  if(t === "mysig"){ const s = store.get("att_sig"); if(!s) return setStatus("#dsLoadStatus", 'אין חתימה שמורה. אפשר להוסיף אותה ב"הפרטים שלי" בלוח הבקרה, או לחתום ביד.', "err"); await addItem(s, 0.22); }
   if(t === "draw") openPad();
-  if(t === "date") await addItem(textPng(dmyFull()), 0.2);
+  if(t === "date") await addItem(textPng(dmyFull()), 0.16);
   if(t === "text") setTapMode(!DS.tapMode);
 });
 
@@ -6143,7 +6204,7 @@ $("#dsPadDlg").addEventListener("close", async () => {
   if($("#dsPadDlg").returnValue !== "ok" || !pdrawn) return;
   const src = trimmed($("#dsPad")); if(!src) return; DS.padSig = src;
   const f = DS.padTarget && DS.fields.find(z => z.id === DS.padTarget); DS.padTarget = null;
-  if(f){ f.value = src; drawField(f); fillInfo(); resetOut(); openFill(f.id); } else await addItem(src, 0.28);
+  if(f){ f.value = src; drawField(f); fillInfo(); resetOut(); openFill(f.id); } else await addItem(src, 0.22);
 });
 
 /* ---------- שדות למילוי: זיהוי, מילוי, ציור ב-PDF ---------- */
@@ -6528,7 +6589,7 @@ $("#dsNew").onclick = () => {
   Object.assign(DS, { kind: null, bytes: null, pages: [], items: [], fields: [], cur: null, sel: null, file: null });
   clearDraft();
   $("#dsFillBar").hidden = true;
-  $("#dsPages").innerHTML = ""; $("#dsName").value = ""; $("#dsName").dataset.auto = "1"; $("#ds2").hidden = $("#ds3").hidden = true;
+  $("#dsPages").innerHTML = ""; $("#dsPages").style.width = ""; zoomI = 0; $("#dsName").value = ""; $("#dsName").dataset.auto = "1"; $("#ds2").hidden = $("#ds3").hidden = true;
   setStatus("#dsStatus", ""); setStatus("#dsLoadStatus", ""); window.scrollTo({ top: 0 });
 };
 
