@@ -322,9 +322,18 @@ dialog.ds-filldlg[open]{position:fixed;inset:auto 0 0 0;margin:0 auto;width:min(
 .dsf-chips button{font-size:13px !important;padding:4px 10px !important}
 .dsf-sigprev{min-height:70px;border:1.5px dashed var(--rule);border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fff;margin-bottom:8px}
 .dsf-sigprev img{max-height:66px;max-width:90%}
-.dsf-more{display:flex;justify-content:space-between;margin-top:6px}
-.dsf-adj{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:10px;flex-wrap:nowrap}
-.dsf-adj>span:first-child{font-size:13px;color:var(--soft);margin-inline-end:4px;white-space:nowrap}
+.dsf-more{display:flex;justify-content:space-between;margin-top:8px}
+.dsf-adj{display:none;align-items:center;justify-content:center;gap:5px;margin-top:6px;flex-wrap:nowrap}
+.dsf-adj .dsf-done{width:auto;padding:0 12px;margin-inline-start:4px}
+/* מצב "גודל ומיקום": החלון מצטמצם לשורת כפתורים אחת, כדי לראות את המסמך */
+#dsFillDlg.adj #dsfLabel,#dsFillDlg.adj #dsfBody,#dsFillDlg.adj .bar,#dsFillDlg.adj .dsf-more{display:none}
+#dsFillDlg.adj .dsf-adj{display:flex}
+#dsFillDlg.adj form{padding:8px 12px 12px!important}
+/* בזמן מילוי שדות – סרגל הכלים לא נדבק למעלה, כדי שהמסמך ייראה */
+body.ds-filling .ds-tools{position:static}
+.ds-filldlg .dsf-sigprev img{max-height:70px}
+.ds-filldlg .dsf-sigprev{min-height:0}
+.dsf-more{flex-wrap:wrap;gap:4px 10px}
 .dsf-adj button{width:38px;height:34px;padding:0;justify-content:center;font-size:16px;touch-action:manipulation;user-select:none}
 .ds-addf{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:var(--blue-soft);border-radius:12px;padding:6px}
 .ds-addf>span{font-size:13px;color:var(--soft)}
@@ -1053,7 +1062,6 @@ dialog.ck-dlg form{padding:20px 18px}
     <div id="dsfBody"></div>
     <div class="bar"><button type="button" id="dsfPrev">הקודם</button><button type="button" class="primary" id="dsfNext">הבא</button></div>
     <div class="dsf-adj" id="dsfAdj" title="גודל ומיקום השדה – אפשר להחזיק את החצים לחוצים">
-      <span>גודל ומיקום</span>
       <button type="button" data-fs="0.87" aria-label="הקטנת השדה">➖</button>
       <button type="button" data-fs="1.15" aria-label="הגדלת השדה">➕</button>
       <span class="ds-sep"></span>
@@ -1061,8 +1069,9 @@ dialog.ck-dlg form{padding:20px 18px}
       <button type="button" data-fy="-1" aria-label="למעלה">↑</button>
       <button type="button" data-fy="1" aria-label="למטה">↓</button>
       <button type="button" data-fx="-1" aria-label="שמאלה">←</button>
+      <button type="button" class="primary dsf-done" id="dsfAdjDone">✓</button>
     </div>
-    <div class="dsf-more"><button type="button" class="x" id="dsfMove">↔ גרירת השדה</button><button type="button" class="x" id="dsfRename">שינוי שם</button><button type="button" class="x" id="dsfDel">זה לא שדה – הסרה</button></div>
+    <div class="dsf-more"><button type="button" class="x" id="dsfAdjGo">📐 גודל ומיקום</button><button type="button" class="x" id="dsfMove">↔ גרירה</button><button type="button" class="x" id="dsfRename">שינוי שם</button><button type="button" class="x" id="dsfDel">זה לא שדה – הסרה</button></div>
   </form>
 </dialog>
 
@@ -6454,7 +6463,7 @@ function fillInfo(){
 function openFill(id){
   const list = fieldOrder(), i = list.findIndex(f => f.id === id), f = list[i]; if(!f) return;
   const prevCur = DS.cur; DS.cur = id; [prevCur, id].forEach(x => { const z = DS.fields.find(q => q.id === x); if(z) drawField(z); });
-  const dlg = $("#dsFillDlg"); if(!dlg.open) dlg.show(); placeSheet();
+  const dlg = $("#dsFillDlg"); if(!dlg.open) dlg.show(); document.body.classList.add("ds-filling"); placeSheet();
   $("#dsfPos").textContent = `שדה ${i + 1} מתוך ${list.length}${f.auto ? " · מולא אוטומטית" : ""}`;
   $("#dsfLabel").textContent = f.label || (f.kind === "sig" ? "חתימה" : f.kind === "check" ? "סימון" : "שדה בלי כותרת");
   const body = $("#dsfBody"), chips = `<div class="dsf-chips">${[["השם שלי", store.get("att_name")], ["ת.ז", store.get("att_tz")], ["התאריך היום", dmyFull()]].filter(c => c[1]).map(c => `<button type="button" data-chip="${e(c[1])}">${c[0]}</button>`).join("")}</div>`;
@@ -6465,11 +6474,11 @@ function openFill(id){
   else body.innerHTML = `<div class="dsf-sigprev">${f.value ? `<img src="${f.value}" alt="">` : '<span class="hint" style="margin:0">עוד לא נחתם</span>'}</div>
     <div class="bar" style="margin-top:0"><button type="button" data-sig="mine">✍️ החתימה שלי</button><button type="button" data-sig="draw">🖊️ חתימה ביד</button>${f.value ? '<button type="button" class="x" data-sig="clear">ניקוי</button>' : ""}</div>`;
   $("#dsfPrev").disabled = i === 0; $("#dsfNext").textContent = i === list.length - 1 ? "סיום" : "הבא";
-  $("#dsfAdj").hidden = f.kind === "radio";
+  $("#dsfAdjGo").hidden = f.kind === "radio"; if(f.kind === "radio") dlg.classList.remove("adj");
   const inEl = $("#dsfIn"); if(inEl && f.kind === "text") setTimeout(() => inEl.focus({ preventScroll: true }), 60);
   const el = document.getElementById("dsf_" + f.id) || document.getElementById("dsf_" + f.id + "_0");
   // השדה צריך להיראות מעל החלון (ומעל המקלדת, אם היא פתוחה)
-  const keep = () => { if(!el) return; const vv = window.visualViewport, top = vv ? vv.offsetTop : 0, vh = vv ? vv.height : innerHeight;
+  const keep = () => { if(!el) return; const vv = window.visualViewport, top = (vv ? vv.offsetTop : 0) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh")) || 0), vh = (vv ? vv.height + vv.offsetTop : innerHeight) - top;
     const r = el.getBoundingClientRect(), room = top + vh - dlg.getBoundingClientRect().height;
     if(r.top < top + 60 || r.bottom > room - 16) window.scrollBy({ top: r.top - top - Math.max(60, (room - top) / 2 - r.height), behavior: "smooth" }); };
   keep(); setTimeout(() => { placeSheet(); keep(); }, 450);   // שוב אחרי שהמקלדת סיימה להיפתח
@@ -6502,7 +6511,12 @@ function placeSheet(){
   document.body.style.paddingBottom = (d.getBoundingClientRect().height + hidden + 40) + "px";   // מקום לגלול גם את השדות שבתחתית הדף
 }
 if(window.visualViewport){ visualViewport.addEventListener("resize", placeSheet); visualViewport.addEventListener("scroll", placeSheet); }
-$("#dsFillDlg").addEventListener("close", () => { document.body.style.paddingBottom = ""; });
+$("#dsFillDlg").addEventListener("close", () => { document.body.style.paddingBottom = ""; document.body.classList.remove("ds-filling"); $("#dsFillDlg").classList.remove("adj"); });
+$("#dsfAdjGo").onclick = () => { const d = $("#dsFillDlg"); d.classList.add("adj"); document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  setTimeout(() => { placeSheet(); const f = curF(), el = f && (document.getElementById("dsf_" + f.id) || document.getElementById("dsf_" + f.id + "_0")); if(!el) return;
+    const navh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh")) || 0, r = el.getBoundingClientRect(), bottom = d.getBoundingClientRect().top;
+    window.scrollBy({ top: r.top + r.height / 2 - (navh + bottom) / 2, behavior: "smooth" }); }, 60); };   // השדה באמצע השטח הפנוי
+$("#dsfAdjDone").onclick = () => { $("#dsFillDlg").classList.remove("adj"); setTimeout(placeSheet, 30); };
 $("#dsfNext").onclick = () => step(1);
 $("#dsfPrev").onclick = () => step(-1);
 $("#dsFillDlg").addEventListener("close", () => { if(DS.cur){ commit(); const p = DS.cur; DS.cur = null; const f = DS.fields.find(q => q.id === p); if(f) drawField(f); } });
