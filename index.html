@@ -7022,7 +7022,17 @@ var STU=(function(){
     }catch(e){ st((e&&e.message)||"יצירת ה-PDF נכשלה.","err"); }
     btn.disabled=false;
   };
-  $s("#stShare").onclick=async()=>{ if(!file) return; try{ await shareFileRobust(file,"stu"); }catch(_){ st("השיתוף נכשל. אפשר לנסות שוב.","err"); } };
+  /* שיתוף: קודם בשם קובץ באנגלית בלי נקודות (חלק מהדפדפנים בטלפון דוחים שם בעברית או עם נקודות), ואם לא – בשם העברי */
+  $s("#stShare").onclick=async()=>{ if(!file) return;
+    const dt=(val("stDate")||todayISO()).split("-").reverse().join("-"), en=new File([file],`${cur==="n8"?"nispach-8":"nispach-6-12"}_${dt}.pdf`,{type:"application/pdf"});
+    let err=null;
+    for(const f of [en,file]){
+      try{ if(navigator.canShare && !navigator.canShare({files:[f]})) continue; await navigator.share({files:[f]}); st("נשלח. בסיום – \"🧹 סיום ומחיקה\".","ok"); return; }
+      catch(e){ if(e&&e.name==="AbortError") return; err=e; }
+    }
+    $s("#stDl").hidden=false;
+    st(`השיתוף הישיר לא עבד בדפדפן הזה (${(err&&err.name)||"לא נתמך"}). אפשר "הורד" ולשלוח מההורדות – ואז למחוק את הקובץ מהטלפון.`,"err");
+  };
   $s("#stDl").onclick=()=>{ if(file) downloadBlob(file,file.name); };
   function wipe(msg){
     document.querySelectorAll("#st2 input[type=text],#st2 input[type=date],#st2 textarea").forEach(el=>el.value="");
