@@ -147,7 +147,8 @@ body[data-mode="custom"] .tab:not(.m-custom),
 body[data-mode="clock"] .tab:not(.m-clock),
 body[data-mode="hadracha"] .tab:not(.m-hadracha),
 body[data-mode="rikuz"] .tab:not(.m-rikuz),
-body[data-mode="docsign"] .tab:not(.m-docsign){display:none}
+body[data-mode="docsign"] .tab:not(.m-docsign),
+body[data-mode="stu"] .tab:not(.m-stu){display:none}
 .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
 .dcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--card);border:1.5px solid var(--rule);border-radius:18px;padding:22px 12px;text-align:center;min-height:104px;transition:border-color .15s,box-shadow .15s;box-shadow:0 1px 3px rgba(15,23,42,.04)}
 .dcard:hover,.dcard:focus-visible{border-color:var(--focus);box-shadow:0 6px 20px rgba(59,130,246,.12);outline:none}
@@ -274,6 +275,26 @@ body.mf-empty #myForms{border:2px solid var(--btn)}
 .sg-item a.btnlink{text-decoration:none}
 
 .ds-pick{display:inline-flex;margin-top:6px;font-size:17px;padding:14px 20px !important}
+.ds-privsw{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:12px;cursor:pointer}
+.ds-privsw input{width:22px;height:22px;margin-top:2px;flex:none}
+.ds-privsw small{color:var(--soft)}
+body.ds-priv .ds-privsw{border-color:#15803d;background:#f0fdf4}
+.ds-privbar{background:#15803d;color:#fff;border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:700;margin:6px 0}
+body.ds-priv #dsDrive{display:none!important}
+body.ds-priv .ds-cloudtxt{display:none}
+.st-pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st-pick button{flex-direction:column;align-items:flex-start;gap:2px;text-align:right;padding:10px 12px}
+.st-pick button small{font-weight:400;color:var(--soft);font-size:12.5px}
+.st-pick button[aria-pressed="true"]{border-color:var(--btn);background:var(--blue-soft);box-shadow:0 0 0 2px var(--btn) inset}
+.st-612{display:none}
+body.st-is-612 .st-612{display:block}
+body.st-is-612 .st-n8{display:none}
+.st-ppl{display:grid;gap:6px;margin-bottom:10px}
+.st-prow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.st-sig{display:flex;align-items:center;gap:10px;margin-top:10px}
+.st-sig img{max-height:46px;max-width:160px;background:#fff;border:1px solid var(--rule);border-radius:8px;padding:2px 6px}
+.st-prev{margin-top:12px;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:#fff}
+.st-prev canvas{display:block}
 .ds-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,0px));z-index:5;background:var(--card);padding:8px 0}
 .ds-pageinfo{grid-column:1/-1;font-size:13px;color:var(--soft);text-align:center;margin-top:-2px}
 .ds-itembar{grid-column:1/-1;display:flex;flex-direction:column;gap:5px;background:var(--blue-soft);border-radius:12px;padding:5px}
@@ -398,7 +419,8 @@ body[data-mode="custom"] .back-row,
 body[data-mode="clock"] .back-row,
 body[data-mode="hadracha"] .back-row,
 body[data-mode="rikuz"] .back-row,
-body[data-mode="docsign"] .back-row{display:flex}
+body[data-mode="docsign"] .back-row,
+body[data-mode="stu"] .back-row{display:flex}
 .back-row button{font:600 14px "Assistant",Arial,sans-serif;background:var(--card);border:1.5px solid var(--rule);border-radius:99px;padding:8px 14px;cursor:pointer;color:var(--ink);display:inline-flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
 .back-row button:hover{border-color:var(--btn);color:var(--btn)}
 
@@ -700,6 +722,11 @@ dialog.ck-dlg form{padding:20px 18px}
       <span class="finfo"><span class="ft">חתימה על מסמך</span><span class="fd">טוענים PDF או תמונה, מוסיפים חתימה ומשתפים</span><span class="badge new">חד פעמי</span></span>
       <span class="farrow" aria-hidden="true">‹</span>
     </button>
+    <button type="button" class="form-card-btn" data-open="stu">
+      <span class="ficon" aria-hidden="true">🔒</span>
+      <span class="finfo"><span class="ft">טופסי ועדה – תלמידים</span><span class="fd">נספח 8 ונספח 6.12 · ממלאים ושולחים, בלי לשמור פרטי תלמיד</span><span class="badge new">אפס שמירה</span></span>
+      <span class="farrow" aria-hidden="true">‹</span>
+    </button>
     <button type="button" class="form-card-btn" data-open="maanak">
       <span class="ficon" aria-hidden="true">📄</span>
       <span class="finfo"><span class="ft">בקשה למענק השתלמות</span><span class="fd">פרטים אישיים, פרטי הלימודים וחתימה</span><span class="badge new" data-badge="maanak">חדש</span></span>
@@ -983,7 +1010,9 @@ dialog.ck-dlg form{padding:20px 18px}
 <!-- ========== חתימה על מסמך ========== -->
 <section class="step tab m-docsign" id="ds1"><span class="punch">1</span>
   <h2>חתימה על מסמך</h2>
-  <p class="hint">טוענים מסמך PDF או תמונה (צילום של טופס), מוסיפים את החתימה השמורה או חתימה ביד, ומקבלים PDF חתום לשיתוף. המסמך נשמר בענן בתיקייה "מסמכים לא מסווגים".</p>
+  <p class="hint">טוענים מסמך PDF או תמונה (צילום של טופס), מוסיפים את החתימה השמורה או חתימה ביד, ומקבלים PDF חתום לשיתוף.<span class="ds-cloudtxt"> המסמך נשמר בענן בתיקייה "מסמכים לא מסווגים".</span></p>
+  <label class="ds-privsw"><input type="checkbox" id="dsPriv"> <span><b>🔒 מסמך עם פרטי תלמיד – אפס שמירה</b><br><small>שום דבר לא נשמר: לא בענן, לא בטלפון ולא בטיוטה. ממלאים, חותמים ושולחים, והכול נמחק.</small></span></label>
+  <div class="ds-privbar" id="dsPrivBar" hidden>🔒 מצב אפס שמירה פעיל · המסמך קיים רק בזיכרון ונמחק בסיום, או אחרי 10 דקות מחוץ לאפליקציה</div>
   <label class="filebtn ds-pick">📂 בחירת מסמך<input type="file" id="dsFile" accept="application/pdf,.pdf,image/*"></label>
   <div class="status" id="dsLoadStatus"></div>
 </section>
@@ -1036,16 +1065,92 @@ dialog.ck-dlg form{padding:20px 18px}
 <section class="step tab m-docsign" id="ds3" hidden><span class="punch">3</span>
   <h2>שמירה ושיתוף</h2>
   <label class="f" for="dsName">שם המסמך</label>
-  <input type="text" id="dsName" placeholder="למשל: אישור השתתפות בהשתלמות">
+  <input type="text" id="dsName" placeholder="למשל: אישור השתתפות בהשתלמות" autocomplete="off">
+  <p class="hint" id="dsPrivNote" hidden style="margin:6px 0 0">🔒 אפס שמירה: לוחצים "הכן PDF", ואז "📤 שלח". הקובץ לא נשמר בענן. אחרי השליחה – "🧹 סיום ומחיקה".</p>
   <div class="bar">
     <button type="button" class="primary" id="dsMake">💾 שמור כ-PDF חתום</button>
     <button type="button" id="dsShare" hidden>📤 שתף</button>
     <button type="button" id="dsDl" hidden>הורד</button>
     <button type="button" id="dsDrive" class="drivebtn" hidden>שמור בדרייב</button>
     <button type="button" id="dsNew" class="x">מסמך חדש</button>
+    <button type="button" id="dsWipe" class="primary" hidden>🧹 סיום ומחיקה</button>
   </div>
   <div class="status" id="dsStatus"></div>
 </section>
+<!-- ========== טופסי ועדה לתלמידים – אפס שמירה ========== -->
+<section class="step tab m-stu" id="st1"><span class="punch">1</span>
+  <h2>🔒 טופסי ועדה – תלמידים</h2>
+  <div class="ds-privbar">🔒 אפס שמירה: פרטי התלמיד לא נשמרים בשום מקום – לא בענן, לא בטלפון ולא כטיוטה. ממלאים, שולחים, ובסיום "🧹 סיום ומחיקה". אחרי 10 דקות מחוץ לאפליקציה הכול נמחק אוטומטית.</div>
+  <label class="f">איזה טופס?</label>
+  <div class="st-pick" id="stPick">
+    <button type="button" data-st="n8" aria-pressed="true"><b>נספח 8</b><small>המלצת הפסיכולוג בוועדה רב מקצועית</small></button>
+    <button type="button" data-st="n612" aria-pressed="false"><b>נספח 6.12</b><small>המלצה על שינוי אפיון המוגבלות</small></button>
+  </div>
+</section>
+
+<section class="step tab m-stu" id="st2"><span class="punch">2</span>
+  <h2>פרטי התלמיד והוועדה</h2>
+  <div class="row2">
+    <div><label class="f" for="stName">שם התלמיד</label><input type="text" id="stName" autocomplete="off" spellcheck="false"></div>
+    <div><label class="f" for="stTz">ת.ז.</label><input type="text" id="stTz" inputmode="numeric" autocomplete="off"></div>
+  </div>
+  <div class="row2">
+    <div><label class="f" for="stSchool">בית הספר</label><input type="text" id="stSchool" autocomplete="off" spellcheck="false"></div>
+    <div><label class="f" for="stGrade">כיתה</label><input type="text" id="stGrade" autocomplete="off"></div>
+  </div>
+  <div class="row2">
+    <div><label class="f" for="stDate">תאריך הוועדה</label><input type="date" id="stDate" autocomplete="off"></div>
+    <div class="st-612"><label class="f" for="stDocDate">תאריך המסמך</label><input type="date" id="stDocDate" autocomplete="off"></div>
+  </div>
+
+  <div class="st-n8">
+    <label class="f">נוכחים (שם ותפקיד)</label>
+    <div class="st-ppl" id="stPpl"></div>
+    <fieldset class="grp"><legend>מסתמן שהתלמיד זקוק למענים המותאמים לילד עם:</legend><div class="opts">
+      <label><input type="checkbox" class="stN8c" value="0"> לקות למידה (58)</label>
+      <label><input type="checkbox" class="stN8c" value="1"> קשיים רגשיים/התנהגותיים (55)</label>
+      <label><input type="checkbox" class="stN8c" value="2"> עיכוב התפתחותי (62)</label>
+    </div></fieldset>
+  </div>
+
+  <div class="st-612">
+    <fieldset class="grp"><legend>מקורות המידע לקביעת האפיון</legend><div class="opts">
+      <label><input type="checkbox" class="st612c" value="0"> מידע שעלה בדיון בצוות הרב-מקצועי במסגרת החינוכית</label>
+      <label><input type="checkbox" class="st612c" value="1"> שאלון ההפניה לוועדה הכולל מאפיינים של לקות למידה</label>
+      <label><input type="checkbox" class="st612c" value="2"> מידע מהמסמך הקביל</label>
+      <label><input type="checkbox" class="st612c" value="3"> מידע ממקורות נוספים (תצפית, ישיבות צוות, מפגש עם ההורים וכו')</label>
+    </div></fieldset>
+    <label class="f" for="stReasons">הנימוקים להחלטה</label>
+    <textarea id="stReasons" rows="4" autocomplete="off"></textarea>
+    <p class="hint" id="stReasonsFit" style="margin:4px 0 0"></p>
+  </div>
+</section>
+
+<section class="step tab m-stu" id="st3"><span class="punch">3</span>
+  <h2>הפרטים הקבועים שלי</h2>
+  <p class="hint">נשמרים במכשיר (רק שלך, לא של התלמיד), כדי שלא תצטרך למלא אותם בכל פעם.</p>
+  <div class="row2">
+    <div><label class="f" for="stPsy">שם הפסיכולוג/ית</label><input type="text" id="stPsy" autocomplete="off"></div>
+    <div><label class="f" for="stStatus">סטטוס</label><input type="text" id="stStatus" autocomplete="off" placeholder="למשל: פסיכולוג חינוכי מומחה"></div>
+  </div>
+  <label class="f" for="stSup">שם המדריך/ה – רק אם נדרש (לא חובה)</label>
+  <input type="text" id="stSup" autocomplete="off">
+  <div class="st-sig" id="stSig"></div>
+</section>
+
+<section class="step tab m-stu" id="st4"><span class="punch">4</span>
+  <h2>שליחה</h2>
+  <div class="bar">
+    <button type="button" id="stPrev">👁 תצוגה מקדימה</button>
+    <button type="button" class="primary" id="stMake">📄 הכן PDF לשליחה</button>
+    <button type="button" class="primary" id="stShare" hidden>📤 שלח</button>
+    <button type="button" id="stDl" hidden>הורד</button>
+  </div>
+  <div class="status" id="stStatus2"></div>
+  <div class="st-prev" id="stPrevBox" hidden></div>
+  <div class="bar" style="margin-top:14px"><button type="button" class="primary" id="stWipe">🧹 סיום ומחיקה</button></div>
+</section>
+
 
 <dialog class="ck-dlg" id="dsPadDlg">
   <form method="dialog" style="padding:18px">
@@ -2445,7 +2550,7 @@ const pdfFiles={};
    סמסונג דוחה שיתוף של קובץ ששמו בעברית – אז שם הקובץ בשיתוף הוא באנגלית (בכרום נשאר השם העברי).
    אם השיתוף עדיין נכשל – הקובץ נפתח בצופה של הדפדפן, ומשם אפשר לשתף. */
 const IS_SAMSUNG = /SamsungBrowser/i.test(navigator.userAgent);
-const SHARE_PREFIX = {docs:"signed-document", rikuz:"supervision-summary", hadracha:"supervision-log", work:"attendance-card", gefen:"gefen-report", maanak:"grant-request", hofesh:"vacation-request", absence:"absence-declaration", outside:"outside-work-request", custom:"form", clock:"attendance-report"};
+const SHARE_PREFIX = {docs:"signed-document", rikuz:"supervision-summary", hadracha:"supervision-log", work:"attendance-card", gefen:"gefen-report", maanak:"grant-request", hofesh:"vacation-request", absence:"absence-declaration", outside:"outside-work-request", custom:"form", clock:"attendance-report", stu:"committee-form"};
 function asciiFile(file,kind){
   const ext=(file.name.match(/\.[a-z0-9]+$/i)||[".pdf"])[0];
   let n=file.name; HEB_MONTHS.forEach((m,i)=>{ n=n.replace(new RegExp(m+"[_ ]+(\\d{4})"),"$1-"+pad2(i+1)); });
@@ -3281,7 +3386,7 @@ $("#month").addEventListener("input",renderDash);
 $("#gMonth").addEventListener("input",renderDash);
 
 /* mode tabs */
-const FORM_MODES=["work","gefen","maanak","hofesh","absence","outside","custom","clock","hadracha","rikuz","docsign"];
+const FORM_MODES=["work","gefen","maanak","hofesh","absence","outside","custom","clock","hadracha","rikuz","docsign","stu"];
 function setMode(m){
   const mainTab=FORM_MODES.includes(m)?"forms":m;
   document.body.dataset.mode=m; store.set("att_mode",m,true); window.scrollTo({top:0});
@@ -3292,6 +3397,7 @@ function setMode(m){
   if(m==="hadracha"&&window.HDF) HDF.enter();
   if(m==="rikuz"&&window.RKF) RKF.enter();
   if(m==="docsign"&&window.DSF) DSF.enter();
+  if(m==="stu"&&window.STU) STU.enter();
   if((m==="work"||m==="gefen")&&window.CKW&&CKW.enter) setTimeout(()=>CKW.enter(m),0);
   renderDash();
 }
@@ -3300,7 +3406,7 @@ document.querySelectorAll(".form-card-btn").forEach(btn=>{ btn.onclick=()=>setMo
 $("#backToForms").onclick=()=>setMode("forms");
 document.querySelectorAll(".status").forEach(el=>el.setAttribute("aria-live","polite"));
 
-const validModes=["dash","forms","files","work","gefen","maanak","hofesh","absence","outside","custom","clock","hadracha","rikuz","docsign"];
+const validModes=["dash","forms","files","work","gefen","maanak","hofesh","absence","outside","custom","clock","hadracha","rikuz","docsign","stu"];
 syncFormUi(); updateBadges();
 setMode("dash");   // תמיד נפתח בלוח הבקרה, עם כרטיס השעון למעלה
 
@@ -3663,6 +3769,7 @@ const MY_FORMS=[
   {k:"hadracha", label:"🧑‍🏫 תיעוד הדרכה (נספח ב')", card:"hadracha", folder:"folderHadracha"},
   {k:"rikuz", label:"🗂️ דף ריכוז הדרכות (שנתי)", card:"rikuz", folder:"folderRikuz"},
   {k:"docsign", label:"🖋️ חתימה על מסמך", card:"docsign", folder:"folderDocs"},
+  {k:"stu", label:"🔒 טופסי ועדה – תלמידים (נספח 8, 6.12)", card:"stu", folder:null},
   {k:"maanak", label:"📄 בקשה למענק השתלמות", card:"maanak", folder:"folderForms"},
   {k:"hofesh", label:"🏖️ בקשת יציאה לחופש", card:"hofesh", folder:"folderHofesh"},
   {k:"absence", label:"🧾 הצהרה על היעדרות (טופס א-1)", card:"absence", folder:"folderAbsence"},
@@ -6666,16 +6773,17 @@ $("#dsMake").onclick = async () => {
   const btn = $("#dsMake"); btn.disabled = true; setStatus("#dsStatus", "בונה את ה-PDF…");
   try{
     const blob = await buildPdf(); DS.file = new File([blob], fileName(name), { type: "application/pdf" });
-    let msg = "ה-PDF החתום מוכן.";
-    if(cloud.user){
+    let msg = DS.priv ? "ה-PDF מוכן לשליחה. הוא לא נשמר בשום מקום." : "ה-PDF החתום מוכן.";
+    if(cloud.user && !DS.priv){
       const id = new Date().toISOString().slice(0,19).replace(/[:T]/g, "-");
       const up = await cloud.sb.storage.from(BUCKET).upload(P(`${DIR}/${id}.pdf`), blob, { upsert: true, contentType: "application/pdf" });
       if(up.error) msg += " השמירה בענן נכשלה.";
       else { const list = await getIndex(); list.unshift({ id, name, at: Date.now(), pages: DS.pages.length }); await putIndex(list); msg += ' נשמר בענן, בתיקייה "מסמכים לא מסווגים".'; dsRenderFiles().catch(() => {}); }
     }
     let can = false; try{ can = !!(navigator.canShare && navigator.canShare({ files: [DS.file] })); }catch(_){}
-    $("#dsShare").hidden = !can; $("#dsDl").hidden = false; $("#dsDrive").hidden = !(typeof driveOn === "function" && driveOn());
-    pdfFiles.docs = { file: DS.file, url: "" };
+    $("#dsShare").hidden = !can; $("#dsDl").hidden = DS.priv && can; $("#dsDrive").hidden = DS.priv || !(typeof driveOn === "function" && driveOn());
+    if(DS.priv){ $("#dsWipe").hidden = false; if(!can) msg += " במכשיר הזה אין שיתוף ישיר – \"הורד\" שומר עותק במכשיר, ויש למחוק אותו אחרי השליחה."; }
+    else pdfFiles.docs = { file: DS.file, url: "" };
     setStatus("#dsStatus", msg, "ok");
   }catch(_){ setStatus("#dsStatus", "יצירת ה-PDF נכשלה. בדוק את החיבור לאינטרנט ונסה שוב.", "err"); }
   btn.disabled = false;
@@ -6684,15 +6792,38 @@ async function shareOrOpen(f){ try{ const r = await shareFileRobust(f, "docs"); 
 $("#dsShare").onclick = () => DS.file && shareOrOpen(DS.file);
 $("#dsDl").onclick = () => DS.file && downloadBlob(DS.file, DS.file.name);
 driveButton("#dsDrive", "#dsStatus", () => DS.file, "docs");
-$("#dsNew").onclick = () => {
-  if((DS.items.length || DS.fields.some(filledF)) && !DS.file && !confirm("להתחיל מסמך חדש? מה שמילאת והחתימות יימחקו.")) return;
+$("#dsNew").onclick = (ev, force) => {
+  if(!force && (DS.items.length || DS.fields.some(filledF)) && !DS.file && !confirm("להתחיל מסמך חדש? מה שמילאת והחתימות יימחקו.")) return;
   if($("#dsFillDlg").open) $("#dsFillDlg").close(); setTapMode(false);
   Object.assign(DS, { kind: null, bytes: null, pages: [], items: [], fields: [], cur: null, sel: null, file: null });
   clearDraft();
   $("#dsFillBar").hidden = true;
   $("#dsPages").innerHTML = ""; $("#dsPages").style.width = ""; zoomI = 0; $("#dsName").value = ""; $("#dsName").dataset.auto = "1"; $("#ds2").hidden = $("#ds3").hidden = true;
   setStatus("#dsStatus", ""); setStatus("#dsLoadStatus", ""); window.scrollTo({ top: 0 });
+  $("#dsWipe").hidden = true; const fi = $("#dsFile"); if(fi) fi.value = "";
 };
+/* ---------- אפס שמירה: פרטי תלמידים לא נשמרים בשום מקום ---------- */
+function wipeAll(msg){
+  $("#dsNew").onclick(null, true);
+  try{ pdfFiles.docs = null; }catch(_){}
+  setStatus("#dsLoadStatus", msg || "🧹 המסמך נמחק מהזיכרון. לא נשמר ממנו דבר.", "ok");
+}
+function setPriv(on){
+  DS.priv = !!on; $("#dsPriv").checked = DS.priv; document.body.classList.toggle("ds-priv", DS.priv);
+  $("#dsPrivBar").hidden = $("#dsPrivNote").hidden = !DS.priv;
+  $("#dsMake").textContent = DS.priv ? "📄 הכן PDF לשליחה" : "💾 שמור כ-PDF חתום";
+  $("#dsShare").textContent = DS.priv ? "📤 שלח" : "📤 שתף";
+  if(DS.priv){ clearDraft(); $("#dsDrive").hidden = true; } else { $("#dsWipe").hidden = true; draftSoon(); }
+  try{ localStorage.setItem("ds_priv", DS.priv ? "1" : ""); }catch(_){}   // רק ההעדפה, לא נתונים
+}
+$("#dsPriv").addEventListener("change", ev => setPriv(ev.target.checked));
+$("#dsWipe").onclick = () => wipeAll();
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if(!DS.priv) return;
+  if(document.visibilityState === "hidden") hiddenAt = Date.now();
+  else if(hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000 && DS.pages.length){ hiddenAt = 0; wipeAll("🧹 המסמך נמחק אוטומטית אחרי 10 דקות מחוץ לאפליקציה."); }
+});
 
 async function dsRenderFiles(){
   const box = $("#fileListDocs"); if(!box || !cloud.user) return;
@@ -6723,16 +6854,16 @@ renderFiles = async function(){ await origRender(); try{ await dsRenderFiles(); 
 const IDB = () => new Promise((res, rej) => { const r = indexedDB.open("ds_draft", 1); r.onupgradeneeded = () => r.result.createObjectStore("d"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 async function idb(mode, fn){ const db = await IDB(); return new Promise((res, rej) => { const tx = db.transaction("d", mode), st = tx.objectStore("d"), q = fn(st); tx.oncomplete = () => { res(q && q.result); db.close(); }; tx.onerror = () => { rej(tx.error); db.close(); }; }); }
 let draftT = null;
-function draftSoon(){ clearTimeout(draftT); draftT = setTimeout(saveDraftNow, 700); }
+function draftSoon(){ clearTimeout(draftT); if(DS.priv){ draftT = null; return; } draftT = setTimeout(saveDraftNow, 700); }
 async function saveDraftNow(){
-  clearTimeout(draftT); draftT = null; if(!DS.pages.length) return;
+  clearTimeout(draftT); draftT = null; if(!DS.pages.length || DS.priv) return;
   const d = { v: 1, t: Date.now(), kind: DS.kind, bytes: DS.bytes, pages: DS.pages, name: $("#dsName").value, nameAuto: $("#dsName").dataset.auto,
     items: DS.items, fields: DS.fields.map(f => ({ ...f, moving: false })) };
   try{ await idb("readwrite", st => st.put(d, "cur")); }catch(_){}
 }
 async function clearDraft(){ clearTimeout(draftT); draftT = null; try{ await idb("readwrite", st => st.delete("cur")); }catch(_){} }
 async function restoreDraft(){
-  if(DS.pages.length) return; let d = null;
+  if(DS.pages.length || DS.priv) return; let d = null;
   try{ d = await idb("readonly", st => st.get("cur")); }catch(_){ return; }
   if(!d || !d.pages || !d.pages.length || DS.pages.length) return;
   Object.assign(DS, { kind: d.kind, bytes: d.bytes, pages: d.pages, items: d.items || [], fields: d.fields || [], sel: null, cur: null, file: null, lastPage: null });
@@ -6746,9 +6877,167 @@ async function restoreDraft(){
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden" && draftT) saveDraftNow(); });
 window.addEventListener("pagehide", () => { if(draftT) saveDraftNow(); });
 
+try{ if(localStorage.getItem("ds_priv")) setPriv(true); }catch(_){}
 window.DSF = { DS, buildPdf, addItem, textPng, renderPages, openFill, fieldOrder, saveDraftNow, restoreDraft, enter(){ restoreDraft(); if(cloud.user) dsRenderFiles().catch(() => {}); } };
 restoreDraft();
 if(cloud.user) dsRenderFiles().catch(() => {});
+})();
+</script>
+<script>
+/* ================= טופסי ועדה לתלמידים – אפס שמירה =================
+   פרטי התלמיד קיימים רק בשדות שעל המסך ובזיכרון. לא נשמרים: לא localStorage, לא טיוטה, לא ענן, לא גרסאות.
+   נשמרים רק הפרטים הקבועים של הפסיכולוג (שם, סטטוס, מדריך) – במפתח stu_fixed.
+   ה-PDF: הטופס המקורי (קובץ ריק בתיקייה) עם שכבה שקופה של הערכים, כמו בטופס עבודת החוץ. */
+var STU=(function(){
+  const $s=s=>document.querySelector(s);
+  const TPL={ n8:{ file:"stu_n8.pdf", base:"נספח_8_המלצת_פסיכולוג" }, n612:{ file:"stu_n612.pdf", base:"נספח_6.12_שינוי_אפיון" } };
+  const PDFLIB_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+  const PDFJS_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", PDFJS_W="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const libs={}; const lib=src=>libs[src]=libs[src]||new Promise((res,rej)=>{ if(src===PDFLIB_URL&&window.PDFLib) return res(); if(src===PDFJS_URL&&window.pdfjsLib) return res();
+    const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>{ delete libs[src]; rej(new Error("טעינת ספריית ה-PDF נכשלה. בדוק את החיבור לאינטרנט.")); }; document.head.appendChild(s); });
+  const srcB={};
+  async function bytes(k){ if(!srcB[k]){ const r=await fetch(TPL[k].file).catch(()=>null); if(!r||!r.ok) throw new Error("לא הצלחתי לטעון את הטופס המקורי. בדוק את החיבור לאינטרנט."); srcB[k]=new Uint8Array(await r.arrayBuffer()); } return srcB[k].slice(); }
+  let cur="n8", file=null, url="";
+  const NPPL=6;
+
+  /* ---------- טופס: מסך ---------- */
+  $s("#stPpl").innerHTML=Array.from({length:NPPL},(_,i)=>`<div class="st-prow"><input type="text" class="stPn" placeholder="שם" autocomplete="off" spellcheck="false"><input type="text" class="stPr" placeholder="תפקיד" autocomplete="off" spellcheck="false"></div>`).join("");
+  function pick(k){ cur=k; document.querySelectorAll("#stPick button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.st===k?"true":"false"));
+    document.body.classList.toggle("st-is-612",k==="n612"); outReset(); fitNote(); }
+  $s("#stPick").addEventListener("click",ev=>{ const b=ev.target.closest("[data-st]"); if(b) pick(b.dataset.st); });
+
+  /* ---------- פרטים קבועים (של הפסיכולוג בלבד) ---------- */
+  const FX=["stPsy","stStatus","stSup"];
+  function loadFixed(){ let f={}; try{ f=JSON.parse(localStorage.getItem("stu_fixed")||"{}"); }catch(_){}
+    if(!f.stPsy) f.stPsy=(store.get("att_name")||"").trim();
+    FX.forEach(id=>{ const el=$s("#"+id); if(el && !el.value) el.value=f[id]||""; }); }
+  function saveFixed(){ const f={}; FX.forEach(id=>f[id]=$s("#"+id).value.trim()); try{ localStorage.setItem("stu_fixed",JSON.stringify(f)); }catch(_){} }
+  FX.forEach(id=>$s("#"+id).addEventListener("input",()=>{ saveFixed(); outReset(); }));
+  function showSig(){ const s=store.get("att_sig"); $s("#stSig").innerHTML=s?`<span class="hint" style="margin:0">החתימה שלך:</span><img src="${s}" alt="">`:'<span class="hint" style="margin:0;color:var(--err)">אין חתימה שמורה. אפשר להוסיף אותה ב"הפרטים שלי" בלוח הבקרה.</span>'; }
+
+  /* ---------- קריאת הערכים (רק מהמסך) ---------- */
+  const val=id=>($s("#"+id).value||"").trim();
+  function data(){
+    const d={ name:val("stName"), tz:val("stTz").replace(/[^\d]/g,""), school:val("stSchool"), grade:val("stGrade"), date:fmtD(val("stDate")),
+      docDate:fmtD(val("stDocDate")||todayISO()), psy:val("stPsy"), status:val("stStatus"), sup:val("stSup"), reasons:$s("#stReasons").value.trim(),
+      ppl:[...document.querySelectorAll(".st-prow")].map(r=>[r.querySelector(".stPn").value.trim(),r.querySelector(".stPr").value.trim()]).filter(p=>p[0]||p[1]),
+      n8:[...document.querySelectorAll(".stN8c")].map(c=>c.checked), src:[...document.querySelectorAll(".st612c")].map(c=>c.checked) };
+    const warn=[]; if(!d.name) warn.push("חסר שם התלמיד.");
+    if(d.tz && !validIsraeliId(d.tz)) warn.push("מספר הזהות לא עובר בדיקת תקינות.");
+    if(!d.date) warn.push("חסר תאריך הוועדה.");
+    if(cur==="n8" && !d.n8.some(Boolean)) warn.push("לא סומן אפיון.");
+    if(cur==="n612" && !d.src.every(Boolean)) warn.push("לפי הטופס, שינוי האפיון אפשרי רק אם כל מקורות המידע התקבלו – לא כולם סומנו.");
+    if(cur==="n612" && !d.reasons) warn.push("חסרים הנימוקים להחלטה.");
+    return { d, warn };
+  }
+
+  /* ---------- ציור הערכים על הטופס (נקודות PDF, ראשית בפינה השמאלית העליונה) ---------- */
+  const INK="#0a1a5c";
+  function fitLine(x,s,xr,y,w,o){ o=o||{}; if(!s) return; let z=o.size||11; for(; z>6.5; z-=0.25){ x.font=pf(o.bold,z); if(x.measureText(s).width<=w) break; }
+    ptext(x,fitText(x,s,w,z,o.bold),o.align==="center"?xr-w/2:xr,y,{size:z,bold:o.bold,align:o.align}); }
+  function ltr(x,s,xr,y,w){ if(!s) return; x.save(); x.direction="ltr"; fitLine(x,s,xr,y,w); x.restore(); }
+  function check(x,cx,cy,h){ x.save(); x.lineWidth=1.4; x.lineCap="round"; x.lineJoin="round"; x.beginPath();
+    x.moveTo(cx-h*0.32,cy); x.lineTo(cx-h*0.08,cy+h*0.27); x.lineTo(cx+h*0.38,cy-h*0.34); x.stroke(); x.restore(); }
+  function lines(x,str,x0,x1,top,bottom,max){ str=String(str||""); if(!str) return true; const w=x1-x0; let s=max||11, ls=[];
+    for(; s>=6.5; s-=0.25){ ls=[]; str.split(/\n/).forEach(p=>{ ls.push(...(p.trim()?wrapLines(x,p,w,s):[""])); }); if(ls.length*s*1.3<=bottom-top) break; }
+    const lh=s*1.3, n=Math.max(1,Math.floor((bottom-top)/lh)), fit=ls.length<=n; if(!fit){ ls=ls.slice(0,n); ls[n-1]=fitText(x,ls[n-1]+" …",w,s); }
+    ls.forEach((l,i)=>ptext(x,l,x1,top+lh*(i+0.5),{size:s})); return fit; }
+  function sigAt(x,sig,cx,bottom,w,h){ if(!sig) return; try{ const sw=Math.min(w,h*sig.width/sig.height), sh=sw*sig.height/sig.width; x.drawImage(sig,cx-sw/2,bottom-sh,sw,sh); }catch(_){} }
+
+  function drawN8(x,d,sig){
+    fitLine(x,d.name,474,212,172); ltr(x,d.tz,271,212,132);
+    fitLine(x,d.school,515,241,126); fitLine(x,d.grade,335,241,60,{align:"center"}); ltr(x,d.date,198,241,98);
+    const R=[314,336.5,359,381.5,404,426.5]; d.ppl.slice(0,6).forEach((p,i)=>{ const cy=(R[i]+(R[i+1]||R[i]+22.5))/2;
+      fitLine(x,p[0],541,cy,140,{size:10.5}); fitLine(x,p[1],392,cy,152,{size:10.5}); });
+    if(d.name){   // המשפט נכתב מחדש עם שם התלמיד: "...מסתמן שהתלמיד <שם> זקוק למענים..."
+      if(x._wipe){ x.save(); x.fillStyle="#fff"; x.fillRect(88,461,462,39); x.restore(); }   // בקובץ עצמו מכסים בווקטור (בלי שוליים אפורים)
+      x.save(); x.fillStyle="#000";
+      const t=`בעקבות הדיון בוועדה הרב מקצועית ובעקבות דיווחי צוות בית הספר/גן וההורים, מסתמן שהתלמיד ${d.name} זקוק למענים המותאמים לילד עם:`;
+      let s=11.6, ls; for(; s>=9; s-=0.2){ ls=wrapLines(x,t,452,s); if(ls.length<=2) break; }
+      ls.slice(0,2).forEach((l,i)=>ptext(x,l,546,471+i*20.8,{size:s})); x.restore();
+    }
+    const C=[519.3,540.7,562.2]; d.n8.forEach((on,i)=>{ if(on) check(x,524.4,C[i],10); });
+    fitLine(x,d.psy,474,597,98); fitLine(x,d.status,508,624,95); fitLine(x,d.sup,264,597,100);
+    sigAt(x,sig,463,655,86,32);
+  }
+  function drawN612(x,d,sig){
+    fitLine(x,d.docDate,176,177,74);
+    fitLine(x,d.name,443,283,112); ltr(x,d.tz,278,283,96);
+    fitLine(x,d.school,433,305,120); fitLine(x,d.grade,248,305,66);
+    ltr(x,d.date,408,326.5,110);
+    fitLine(x,d.name,371,362,82,{align:"center"});
+    const T=[420.3,434.3,448.3,462.3]; d.src.forEach((on,i)=>{ if(on) check(x,493,T[i]+6.8,8.5); });
+    const fit=lines(x,d.reasons,95,500,526,569,11);
+    fitLine(x,d.psy,376,594,88); fitLine(x,d.status,186,594,94);
+    sigAt(x,sig,415,620,92,30);
+    fitLine(x,d.sup,362,642.5,80);
+    return fit;
+  }
+  async function sigImg(){ const s=store.get("att_sig"); return s?await loadImg(s).catch(()=>null):null; }
+  async function layer(k,d,S,W,H,wipeOnCanvas){
+    await pdfFonts(); const sig=await sigImg();
+    const c=document.createElement("canvas"); c.width=Math.round(W*S); c.height=Math.round(H*S);
+    const x=c.getContext("2d"); x._wipe=!!wipeOnCanvas; x.scale(S,S); x.fillStyle=INK; x.strokeStyle=INK; x.direction="rtl"; x.textBaseline="middle";
+    const r=k==="n8"?drawN8(x,d,sig):drawN612(x,d,sig); c._fit=r!==false; return c;
+  }
+  async function build(k,d){
+    await lib(PDFLIB_URL);
+    const doc=await PDFLib.PDFDocument.load(await bytes(k)), pg=doc.getPage(0), {width,height}=pg.getSize();
+    if(k==="n8" && d.name) pg.drawRectangle({x:88,y:height-500,width:462,height:39,color:PDFLib.rgb(1,1,1)});
+    const c=await layer(k,d,4,width,height), blob=await new Promise(r=>c.toBlob(r,"image/png"));
+    pg.drawImage(await doc.embedPng(new Uint8Array(await blob.arrayBuffer())),{x:0,y:0,width,height});
+    c.width=c.height=0;   // לא משאירים את התמונה בזיכרון
+    return new Blob([await doc.save()],{type:"application/pdf"});
+  }
+  async function preview(k,d){
+    await lib(PDFJS_URL); pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_W;
+    const pdf=await pdfjsLib.getDocument({data:await bytes(k)}).promise, pg=await pdf.getPage(1), vp0=pg.getViewport({scale:1}), S=2, vp=pg.getViewport({scale:S});
+    const c=document.createElement("canvas"); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+    const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:vp}).promise;
+    const l=await layer(k,d,S,vp0.width,vp0.height,true); x.drawImage(l,0,0); c._fit=l._fit; pdf.destroy(); return c;
+  }
+
+  /* ---------- פעולות ---------- */
+  const st=(m,t)=>setStatus("#stStatus2",m,t);
+  function outReset(){ if(url){ URL.revokeObjectURL(url); url=""; } file=null; $s("#stShare").hidden=$s("#stDl").hidden=true; const pb=$s("#stPrevBox"); pb.hidden=true; pb.innerHTML=""; }
+  function fitNote(){ $s("#stReasonsFit").textContent=""; }
+  document.querySelector("#st2").addEventListener("input",outReset);
+  document.querySelector("#st2").addEventListener("change",outReset);
+  $s("#stPrev").onclick=async()=>{
+    const {d}=data(); st("מכין תצוגה מקדימה…");
+    try{ const c=await preview(cur,d); const pb=$s("#stPrevBox"); pb.innerHTML=""; c.style.width="100%"; pb.appendChild(c); pb.hidden=false; st(c._fit?"":"הנימוקים ארוכים מדי לתיבה בטופס – חלק מהטקסט לא נכנס. כדאי לקצר.",c._fit?"":"err"); pb.scrollIntoView({behavior:"smooth",block:"start"}); }
+    catch(e){ st((e&&e.message)||"התצוגה המקדימה נכשלה.","err"); }
+  };
+  $s("#stMake").onclick=async()=>{
+    const {d,warn}=data(); if(!d.name) return st("יש למלא את שם התלמיד.","err");
+    const btn=$s("#stMake"); btn.disabled=true; st("בונה את ה-PDF…");
+    try{
+      const blob=await build(cur,d); outReset();
+      const name=`${TPL[cur].base}${d.date?"_"+d.date.replace(/\//g,"."):""}.pdf`;   // בלי שם התלמיד בשם הקובץ
+      file=new File([blob],name,{type:"application/pdf"});
+      let can=false; try{ can=!!(navigator.canShare&&navigator.canShare({files:[file]})); }catch(_){}
+      $s("#stShare").hidden=!can; $s("#stDl").hidden=can;
+      st("ה-PDF מוכן ולא נשמר בשום מקום."+(can?' לוחצים "📤 שלח".':' במכשיר הזה אין שיתוף ישיר – "הורד" שומר עותק במכשיר, ויש למחוק אותו אחרי השליחה.')+(warn.length?" שים לב: "+warn.join(" "):""),warn.length?"err":"ok");
+    }catch(e){ st((e&&e.message)||"יצירת ה-PDF נכשלה.","err"); }
+    btn.disabled=false;
+  };
+  $s("#stShare").onclick=async()=>{ if(!file) return; try{ await shareFileRobust(file,"stu"); }catch(_){ st("השיתוף נכשל. אפשר לנסות שוב.","err"); } };
+  $s("#stDl").onclick=()=>{ if(file) downloadBlob(file,file.name); };
+  function wipe(msg){
+    document.querySelectorAll("#st2 input[type=text],#st2 input[type=date],#st2 textarea").forEach(el=>el.value="");
+    document.querySelectorAll("#st2 input[type=checkbox]").forEach(el=>el.checked=false);
+    $s("#stDocDate").value=todayISO(); outReset(); st(msg||"🧹 פרטי התלמיד נמחקו. לא נשמר מהם דבר.","ok"); window.scrollTo({top:0});
+  }
+  $s("#stWipe").onclick=()=>wipe();
+  let hiddenAt=0;
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="hidden") hiddenAt=Date.now();
+    else if(hiddenAt && Date.now()-hiddenAt>10*60*1000){ hiddenAt=0; if(val("stName")||file) wipe("🧹 פרטי התלמיד נמחקו אוטומטית אחרי 10 דקות מחוץ לאפליקציה."); }
+  });
+  window.addEventListener("pagehide",()=>{ document.querySelectorAll("#st2 input,#st2 textarea").forEach(el=>{ if(el.type==="checkbox") el.checked=false; else el.value=""; }); });   // שהדפדפן לא ישחזר את השדות בחזרה לדף
+  function enter(){ loadFixed(); showSig(); const dd=$s("#stDocDate"); if(!dd.value) dd.value=todayISO(); pick(cur); }
+  return { enter, wipe, data, build, preview };
 })();
 </script>
 <script>

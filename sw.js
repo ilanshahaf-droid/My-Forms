@@ -1,5 +1,5 @@
 /* Service Worker – ממלא טפסים PWA (כולל עבודה בלי אינטרנט) */
-const CACHE = "mmale-tfasim-v6";
+const CACHE = "mmale-tfasim-v7";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -14,7 +14,9 @@ const PRECACHE = [
   "./shortcut-in.png",
   "./shortcut-out.png",
   "./shortcut-consent.png",
-  "./outside_work_form.pdf"
+  "./outside_work_form.pdf",
+  "./stu_n8.pdf",
+  "./stu_n612.pdf"
 ];
 // ספריות חיצוניות שהאפליקציה צריכה כדי לעלות גם בלי חיבור
 const LIBS = [
