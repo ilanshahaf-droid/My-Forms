@@ -6958,7 +6958,7 @@ var STU=(function(){
     }
     const C=[519.3,540.7,562.2]; d.n8.forEach((on,i)=>{ if(on) check(x,524.4,C[i],10); });
     fitLine(x,d.psy,474,597,98); fitLine(x,d.status,508,624,95); fitLine(x,d.sup,264,597,100);
-    sigAt(x,sig,463,655,86,32);
+    sigAt(x,sig,463,668,86,32);   // ממורכזת לגובה המילה "חתימה"
   }
   function drawN612(x,d,sig){
     fitLine(x,d.docDate,176,177,74);
@@ -6969,7 +6969,7 @@ var STU=(function(){
     const T=[420.3,434.3,448.3,462.3]; d.src.forEach((on,i)=>{ if(on) check(x,493,T[i]+6.8,8.5); });
     const fit=lines(x,d.reasons,95,500,526,569,11);
     fitLine(x,d.psy,376,594,88); fitLine(x,d.status,186,594,94);
-    sigAt(x,sig,415,620,92,30);
+    sigAt(x,sig,415,630,92,30);
     fitLine(x,d.sup,362,642.5,80);
     return fit;
   }
@@ -6980,14 +6980,21 @@ var STU=(function(){
     const x=c.getContext("2d"); x._wipe=!!wipeOnCanvas; x.scale(S,S); x.fillStyle=INK; x.strokeStyle=INK; x.direction="rtl"; x.textBaseline="middle";
     const r=k==="n8"?drawN8(x,d,sig):drawN612(x,d,sig); c._fit=r!==false; return c;
   }
+  /* הקובץ נבנה כמו בשאר הטפסים: כל עמוד של הטופס המקורי מצויר לתמונה יחד עם הערכים, ומזה PDF חדש.
+     (שיתוף של PDF שנבנה מעל קובץ המשרד נחסם בכרום באנדרואיד – NotAllowedError) */
   async function build(k,d){
-    await lib(PDFLIB_URL);
-    const doc=await PDFLib.PDFDocument.load(await bytes(k)), pg=doc.getPage(0), {width,height}=pg.getSize();
-    if(k==="n8" && d.name) pg.drawRectangle({x:88,y:height-500,width:462,height:39,color:PDFLib.rgb(1,1,1)});
-    const c=await layer(k,d,4,width,height), blob=await new Promise(r=>c.toBlob(r,"image/png"));
-    pg.drawImage(await doc.embedPng(new Uint8Array(await blob.arrayBuffer())),{x:0,y:0,width,height});
-    c.width=c.height=0;   // לא משאירים את התמונה בזיכרון
-    return new Blob([await doc.save()],{type:"application/pdf"});
+    await lib(PDFJS_URL); pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_W;
+    const pdf=await pdfjsLib.getDocument({data:await bytes(k)}).promise, out=[];
+    for(let n=1;n<=pdf.numPages;n++){
+      const pg=await pdf.getPage(n), vp0=pg.getViewport({scale:1}), S=2.6, vp=pg.getViewport({scale:S});
+      const c=document.createElement("canvas"); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+      const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height);
+      await pg.render({canvasContext:x,viewport:vp}).promise;
+      if(n===1){ const l=await layer(k,d,S,vp0.width,vp0.height,true); x.drawImage(l,0,0); l.width=l.height=0; }
+      out.push(c);
+    }
+    pdf.destroy(); const blob=canvasToPdf(out); out.forEach(c=>c.width=c.height=0);   // לא משאירים את התמונות בזיכרון
+    return blob;
   }
   async function preview(k,d){
     await lib(PDFJS_URL); pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_W;
