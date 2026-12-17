@@ -3568,7 +3568,7 @@ $("#forgot").onclick=async()=>{ const email=$("#email").value.trim(); if(!email)
 $("#setPass").onclick=async()=>{ const {error}=await cloud.sb.auth.updateUser({password:$("#newPass").value});
   if(error) return setStatus("#authStatus",authErr(error),"err");
   setStatus("#authStatus","הסיסמה עודכנה.","ok"); const {data}=await cloud.sb.auth.getUser(); if(data&&data.user) onLogin(data.user); };
-$("#logout").onclick=()=>cloud.sb.auth.signOut();
+$("#logout").onclick=()=>cloud.sb.auth.signOut({ scope: 'local' });
 $("#gLogin").onclick=async()=>{ setStatus("#authStatus","פותח את Google…");
   const {error}=await cloud.sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:"select_account"}}});
   if(error) setStatus("#authStatus",/provider is not enabled|Unsupported provider/i.test(error.message||"")?"הכניסה עם Google עוד לא הופעלה ב-Supabase.":authErr(error),"err"); };
