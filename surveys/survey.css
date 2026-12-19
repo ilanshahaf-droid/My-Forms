@@ -33,7 +33,7 @@ h2{font-size:18px;margin-bottom:6px;color:var(--btn)}
 .q-err{color:var(--stamp);font-size:14px;margin-top:6px}
 .q.bad textarea,.q.bad input.short,.q.bad .scale{outline:2px solid var(--stamp);outline-offset:2px;border-radius:12px}
 textarea,input.short,input[type=text],input[type=email],input[type=password],input[type=number],input:not([type]),select{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:11px 12px;margin-top:10px;resize:none;line-height:1.5}
-textarea{min-height:96px}
+textarea{min-height:96px;overflow:hidden}
 .list textarea{min-height:46px;margin-top:0}
 textarea:focus,input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;border-color:transparent}
 .scale{display:flex;gap:8px;margin-top:12px;direction:rtl}

@@ -18,12 +18,13 @@
       body = `<div class="opts">${(q.options || []).map((o) => `<label class="opt"><input type="${t}" name="${q.id}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join("")}</div>`;
     } else if (q.type === "list") {
       const n = Math.max(1, Math.min(10, +q.count || 3)); let b = "";
-      for (let i = 1; i <= n; i++) b += `<div class="li"><span class="li-n">${i}</span><textarea rows="1" data-q="${q.id}" data-i="${i - 1}" placeholder="דבר ${i}"></textarea></div>`;
+      const ph = Array.isArray(q.placeholders) ? q.placeholders : [];
+      for (let i = 1; i <= n; i++) b += `<div class="li"><span class="li-n">${i}</span><textarea rows="1" data-q="${q.id}" data-i="${i - 1}" placeholder="${esc(ph[i - 1] || "")}"></textarea></div>`;
       body = `<div class="list">${b}</div>`;
     } else if (q.type === "short") {
-      body = `<input type="text" class="short" data-q="${q.id}" placeholder="התשובה שלך">`;
+      body = `<input type="text" class="short" data-q="${q.id}" placeholder="${esc(q.placeholder ?? "התשובה שלך")}">`;
     } else {
-      body = `<textarea rows="4" data-q="${q.id}" placeholder="התשובה שלך"></textarea>`;
+      body = `<textarea rows="4" data-q="${q.id}" placeholder="${esc(q.placeholder ?? "התשובה שלך")}"></textarea>`;
     }
     return `<div class="q" data-qid="${q.id}" data-type="${q.type}">
       <div class="q-t">${q.num ? `<span class="q-n">${esc(q.num)}</span>` : ""}<span>${esc(q.text)}${req}</span></div>

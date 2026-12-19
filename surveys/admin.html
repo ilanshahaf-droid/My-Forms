@@ -10,13 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="survey.css?v=1">
+<link rel="stylesheet" href="survey.css?v=2">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 <script src="config.js?v=1"></script>
 <script src="parser.js?v=1"></script>
-<script src="render.js?v=1"></script>
+<script src="render.js?v=2"></script>
 <style>
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 4px}
 .top a.back{color:var(--soft);text-decoration:none;font-size:14px}
@@ -233,7 +233,9 @@ function renderEditor() {
       if (q.type === "scale") h += `<div class="two"><div><span class="lbl">מ-</span><input type="number" data-qf="min" value="${q.min ?? 1}"></div><div><span class="lbl">עד</span><input type="number" data-qf="max" value="${q.max ?? 5}"></div>
         <div><span class="lbl">תווית לערך הנמוך</span><input data-qf="minLabel" value="${esc(q.minLabel || "")}"></div><div><span class="lbl">תווית לערך הגבוה</span><input data-qf="maxLabel" value="${esc(q.maxLabel || "")}"></div></div>`;
       if (q.type === "choice" || q.type === "multi") h += `<span class="lbl">אפשרויות (אחת בכל שורה)</span><textarea data-qf="options" rows="3">${esc((q.options || []).join("\n"))}</textarea>`;
-      if (q.type === "list") h += `<span class="lbl">מספר שורות</span><input type="number" min="1" max="10" data-qf="count" value="${q.count || 3}">`;
+      if (q.type === "list") h += `<span class="lbl">מספר שורות</span><input type="number" min="1" max="10" data-qf="count" value="${q.count || 3}">
+        <span class="lbl">טקסט בתוך השדות (שורה לכל שדה · שורה ריקה = שדה ריק)</span><textarea data-qf="placeholders" rows="3" placeholder="למשל: הדבר הכי חשוב">${esc((q.placeholders || []).join("\n"))}</textarea>`;
+      if (q.type === "text" || q.type === "short") h += `<span class="lbl">טקסט בתוך השדה (ריק = שדה ריק)</span><input data-qf="placeholder" value="${esc(q.placeholder ?? "התשובה שלך")}">`;
       h += `<label class="chk"><input type="checkbox" data-qf="required"${q.required ? " checked" : ""}> שאלת חובה</label></div>`;
     });
     h += `<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-e="qAdd">+ שאלה</button></div></div>`;
@@ -249,6 +251,7 @@ $("#editor").addEventListener("input", (e) => {
   const qe = t.closest("[data-qi]"); if (!qe || !t.dataset.qf) return; const q = s.questions[+qe.dataset.qi]; const k = t.dataset.qf;
   if (k === "required") q.required = t.checked;
   else if (k === "options") q.options = t.value.split("\n").map((x) => x.trim()).filter(Boolean);
+  else if (k === "placeholders") q.placeholders = t.value.split("\n").map((x) => x.trim());
   else if (["min", "max", "count"].includes(k)) q[k] = +t.value;
   else q[k] = t.value;
   if (k === "type") { if (q.type === "scale") { q.min = q.min ?? 1; q.max = q.max ?? 5; } if ((q.type === "choice" || q.type === "multi") && !q.options) q.options = ["כן", "לא"]; if (q.type === "list") q.count = q.count || 3; renderEditor(); }
