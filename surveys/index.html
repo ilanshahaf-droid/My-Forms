@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>שאלון</title>
+<meta name="theme-color" content="#1C2541">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="survey.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js?v=1"></script>
+<script src="render.js?v=1"></script>
+</head>
+<body>
+<div class="bar" id="bar" hidden><div class="prog"><i id="progFill"></i></div></div>
+<main>
+  <div id="loading" class="card center muted">טוען את השאלון…</div>
+  <div id="err" class="card center" hidden></div>
+  <form id="survey" novalidate hidden></form>
+  <section id="done" class="card center" hidden>
+    <div class="done-ico">✓</div>
+    <h1>תודה רבה!</h1>
+    <p class="muted">התשובות שלך נשלחו ונשמרו.</p>
+    <button type="button" class="btn ghost sm" id="again">מילוי נוסף</button>
+  </section>
+</main>
+<div class="foot" id="foot" hidden>
+  <button type="button" class="btn" id="send">שליחת השאלון</button>
+</div>
+<script>
+(async function () {
+  const $ = (s) => document.querySelector(s);
+  const R = window.SurveyRender;
+  const id = new URLSearchParams(location.search).get("s");
+  if (!id) { location.replace("admin.html"); return; }
+  const showErr = (msg) => { $("#loading").hidden = true; $("#err").hidden = false; $("#err").textContent = msg; };
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return showErr("הקישור לשאלון לא תקין.");
+
+  const sb = supabase.createClient(SURVEY_CFG.url, SURVEY_CFG.key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await sb.from("survey_forms").select("id,title,definition").eq("id", id).maybeSingle();
+  if (error) return showErr("לא הצלחנו לטעון את השאלון. בדקו את החיבור לאינטרנט ונסו שוב.");
+  if (!data) return showErr("השאלון הזה כבר לא פתוח למילוי.");
+
+  const def = Object.assign({ title: data.title }, data.definition || {});
+  document.title = def.title;
+  const form = $("#survey");
+  R.renderSurvey(form, def);
+  const draftKey = "survey_draft_" + id;
+  try { const d = JSON.parse(localStorage.getItem(draftKey) || "null"); if (d) { R.fill(form, def, d.answers); if (d.name && $("#respName")) $("#respName").value = d.name; } } catch (e) {}
+
+  $("#loading").hidden = true; form.hidden = false; $("#foot").hidden = false; $("#bar").hidden = false;
+  const upd = () => {
+    const ans = R.collect(form, def);
+    $("#progFill").style.width = Math.round(R.progress(def, ans) * 100) + "%";
+    try { localStorage.setItem(draftKey, JSON.stringify({ answers: ans, name: $("#respName") ? $("#respName").value : "" })); } catch (e) {}
+  };
+  form.addEventListener("input", upd); form.addEventListener("change", upd); upd();
+
+  $("#send").onclick = async () => {
+    const ans = R.collect(form, def);
+    const nameEl = $("#respName"); const name = nameEl ? nameEl.value.trim() : "";
+    let bad = R.validate(form, def, ans);
+    if (nameEl) { const nb = def.nameMode === "required" && !name; const box = nameEl.closest(".q"); box.classList.toggle("bad", nb); box.querySelector(".q-err").hidden = !nb; if (nb && !bad) bad = box; }
+    if (bad) { bad.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (!R.allQuestions(def).some((q) => !R.isEmpty(ans[q.id]))) { alert("עוד לא ענית על אף שאלה."); return; }
+    const b = $("#send"); b.disabled = true; b.textContent = "שולח…";
+    const { error } = await sb.from("survey_responses").insert({ survey_id: id, respondent_name: name || null, answers: ans });
+    if (error) { b.disabled = false; b.textContent = "שליחת השאלון"; alert("השליחה לא הצליחה. התשובות שמורות במכשיר — בדקו את החיבור ונסו שוב."); return; }
+    try { localStorage.removeItem(draftKey); } catch (e) {}
+    form.hidden = true; $("#foot").hidden = true; $("#bar").hidden = true; $("#done").hidden = false; scrollTo(0, 0);
+  };
+  $("#again").onclick = () => { location.reload(); };
+})();
+</script>
+</body>
+</html>
