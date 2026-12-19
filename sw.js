@@ -1,5 +1,5 @@
 /* Service Worker – ממלא טפסים PWA (כולל עבודה בלי אינטרנט) */
-const CACHE = "mmale-tfasim-v8";
+const CACHE = "mmale-tfasim-v9";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -59,7 +59,7 @@ self.addEventListener("fetch", (e) => {
   if (req.mode === "navigate") {
     e.respondWith((async () => {
       try {
-        const res = await Promise.race([fetch(req), timeout(4000)]);
+        const res = await Promise.race([fetch(req, { cache: "no-cache" }), timeout(4000)]);
         if (res && res.ok) {   // נשמר לפי שם הדף, בלי הפרמטרים (?ck=in)
           const c = res.clone();
           caches.open(CACHE).then((x) => x.put(pageKey(url), c));
