@@ -651,7 +651,7 @@ dialog.ck-dlg form{padding:20px 18px}
 
 
 <section class="step tab m-dash" id="myForms"><span class="punch">🗂</span>
-  <h2>הטפסים שלי</h2>
+  <h2>בחירת טפסים</h2>
   <p class="hint">בחרו באילו טפסים אתם משתמשים. רק הם יופיעו בלוח הבקרה, ברשימת הטפסים ובקבצים בענן. הבחירה נשמרת בחשבון, ואפשר לשנות אותה בכל רגע. שום קובץ לא נמחק.</p>
   <div class="ck-warn" id="mfEmpty" hidden>👋 ברוכים הבאים! סמנו את הטפסים שאתם צריכים, והאפליקציה תציג רק אותם.</div>
   <div class="opts mf-opts" id="mfList"></div>
@@ -706,7 +706,7 @@ dialog.ck-dlg form{padding:20px 18px}
 <section class="step tab m-forms" id="formsList"><span class="punch">📋</span>
   <h2>כל הטפסים</h2>
   <p class="hint">בחרו טופס למילוי. אפשר להוסיף טפסים נוספים בעתיד.</p>
-  <div class="empty" id="mfNoForms" hidden>עוד לא נבחרו טפסים. בוחרים אותם בלוח הבקרה, תחת "הטפסים שלי".</div>
+  <div class="empty" id="mfNoForms" hidden>עוד לא נבחרו טפסים. בוחרים אותם בלוח הבקרה, תחת "בחירת טפסים".</div>
   <div class="forms-list">
     <button type="button" class="form-card-btn" data-open="clock">
       <span class="ficon" aria-hidden="true">⏱</span>
@@ -3362,7 +3362,7 @@ function renderDash(){
       formOn("custom")&&card("טופס בכתיבה עצמית","✍️",L&&L.custom,()=>"","folderCustom")].filter(Boolean);
     { const ks=MY_FORMS.map(f=>f.k).filter(k=>k!=="clock"&&formOn(k)); cards.forEach((c,i)=>c.k=ks[i]);   // הסדר שנבחר בעיצוב
       if(window.uiOrderKeys){ const o=uiOrderKeys(); cards.sort((a,b)=>o.indexOf(a.k)-o.indexOf(b.k)); } }
-    if(!cards.length) box.innerHTML='<div class="empty" style="grid-column:1/-1">לא נבחרו טפסים. בחרו אותם ב"הטפסים שלי" למטה.</div>';
+    if(!cards.length) box.innerHTML='<div class="empty" style="grid-column:1/-1">לא נבחרו טפסים. בחרו אותם ב"בחירת טפסים" למטה.</div>';
     else box.innerHTML="";
     cards.forEach(c=>{ const b=document.createElement("button"); b.className="dcard";
       b.innerHTML=`<div class="dt dtop">${c.icon} ${esc(c.t)}</div><div class="dv ${c.cls}">${esc(String(c.v))}</div><div class="ds" style="white-space:pre-line">${esc(c.s)}</div>`; b.onclick=c.go; box.appendChild(b); });
@@ -3767,7 +3767,7 @@ async function cloudDeleteMonth(m,ym){
   setStatus("#filesStatus",error?"המחיקה נכשלה.":"נמחק.",error?"err":"ok"); renderFiles();
 }
 
-/* ================= הטפסים שלי – כל משתמש בוחר באילו טפסים הוא משתמש ================= */
+/* ================= בחירת טפסים – כל משתמש בוחר באילו טפסים הוא משתמש ================= */
 const MY_FORMS=[
   {k:"clock", label:"⏱ שעון נוכחות", card:"clock", folder:null},
   {k:"work", label:"✅ כרטיס נוכחות", card:"work", folder:"folderWork"},
@@ -7230,7 +7230,7 @@ function draw(){
   const on = myForms(), keys = orderKeys().filter(k => on.includes(k));
   $("#uiOrder").innerHTML = keys.length ? keys.map((k, i) => { const f = MY_FORMS.find(x => x.k === k);
     return `<div class="ui-ord" data-k="${k}"><span>${esc(f.label)}</span><button type="button" data-mv="-1" aria-label="למעלה" ${i ? "" : "disabled"}>▲</button><button type="button" data-mv="1" aria-label="למטה" ${i < keys.length - 1 ? "" : "disabled"}>▼</button></div>`; }).join("")
-    : '<div class="empty">בוחרים טפסים ב"הטפסים שלי", ואז אפשר לסדר אותם כאן.</div>';
+    : '<div class="empty">בוחרים טפסים ב"בחירת טפסים", ואז אפשר לסדר אותם כאן.</div>';
 }
 function wire(){
   document.querySelectorAll('input[name="uiTheme"]').forEach(r => r.addEventListener("change", () => { U.theme = r.value; save(); }));
