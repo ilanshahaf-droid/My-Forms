@@ -10,13 +10,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="survey.css?v=2">
+<link rel="stylesheet" href="survey.css?v=3">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
 <script src="config.js?v=1"></script>
 <script src="parser.js?v=1"></script>
-<script src="render.js?v=2"></script>
+<script src="render.js?v=3"></script>
 <style>
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 4px}
 .top a.back{color:var(--soft);text-decoration:none;font-size:14px}
@@ -208,7 +208,8 @@ function startEdit(id, def, nResp = 0) {
   renderEditor(); view("Edit");
 }
 function nextId(def) { let m = 0; R.allQuestions(def).forEach((q) => { const n = +String(q.id).replace(/\D/g, ""); if (n > m) m = n; }); return "q" + (m + 1); }
-function renumber(def) { let n = 0; def.sections.forEach((s) => s.questions.forEach((q) => { q.num = String(++n); })); }
+function renumber(def) { let n = 0; def.sections.forEach((s) => s.questions.forEach((q, i) => { if (q.sub && (i > 0 || n > 0)) q.num = String(n); else { q.sub = false; q.num = String(++n); } })); }
+const L = (q) => R.qLabel(q);
 
 function renderEditor() {
   const d = st.ed.def; renumber(d);
@@ -216,6 +217,7 @@ function renderEditor() {
     <span class="lbl">כותרת משנה</span><input data-f="subtitle" value="${esc(d.subtitle || "")}">
     <span class="lbl">כותרת לפתיח</span><input data-f="introTitle" value="${esc(d.introTitle || "")}">
     <span class="lbl">טקסט פתיחה</span><textarea data-f="intro" rows="4">${esc(d.intro || "")}</textarea>
+    <span class="lbl">משפט סיום (מוצג בסוף השאלון)</span><textarea data-f="outro" rows="2">${esc(d.outro || "")}</textarea>
     <span class="lbl">שדה שם למילוי</span><select data-f="nameMode">
       <option value="optional"${d.nameMode === "optional" ? " selected" : ""}>שם אופציונלי</option>
       <option value="required"${d.nameMode === "required" ? " selected" : ""}>שם חובה</option>
@@ -225,7 +227,7 @@ function renderEditor() {
       <button class="ico" data-e="secUp" title="הזזה למעלה">▲</button><button class="ico" data-e="secDown" title="הזזה למטה">▼</button><button class="ico" data-e="secDel" title="מחיקת החלק">🗑</button></span></div>
       <span class="lbl">כותרת החלק</span><input data-sf="title" value="${esc(s.title || "")}" placeholder="אפשר להשאיר ריק">`;
     s.questions.forEach((q, qi) => {
-      h += `<div class="edq" data-qi="${qi}"><div class="edq-h"><b>שאלה ${q.num}</b><span>
+      h += `<div class="edq" data-qi="${qi}"><div class="edq-h"><b>${q.sub ? `המשך לשאלה ${q.num}` : `שאלה ${q.num}`}</b><span>
         <button class="ico" data-e="qUp">▲</button><button class="ico" data-e="qDown">▼</button><button class="ico" data-e="qDel">🗑</button></span></div>
         <textarea data-qf="text" rows="2" placeholder="נוסח השאלה">${esc(q.text)}</textarea>
         <span class="lbl">הסבר / הנחיה (לא חובה)</span><textarea data-qf="hint" rows="1">${esc(q.hint || "")}</textarea>
@@ -236,7 +238,8 @@ function renderEditor() {
       if (q.type === "list") h += `<span class="lbl">מספר שורות</span><input type="number" min="1" max="10" data-qf="count" value="${q.count || 3}">
         <span class="lbl">טקסט בתוך השדות (שורה לכל שדה · שורה ריקה = שדה ריק)</span><textarea data-qf="placeholders" rows="3" placeholder="למשל: הדבר הכי חשוב">${esc((q.placeholders || []).join("\n"))}</textarea>`;
       if (q.type === "text" || q.type === "short") h += `<span class="lbl">טקסט בתוך השדה (ריק = שדה ריק)</span><input data-qf="placeholder" value="${esc(q.placeholder ?? "התשובה שלך")}">`;
-      h += `<label class="chk"><input type="checkbox" data-qf="required"${q.required ? " checked" : ""}> שאלת חובה</label></div>`;
+      h += `<label class="chk"><input type="checkbox" data-qf="required"${q.required ? " checked" : ""}> שאלת חובה</label>
+        <label class="chk"><input type="checkbox" data-qf="sub"${q.sub ? " checked" : ""}> המשך של השאלה הקודמת (בלי מספר משלה)</label></div>`;
     });
     h += `<div class="row" style="margin-top:10px"><button class="btn ghost sm" data-e="qAdd">+ שאלה</button></div></div>`;
   });
@@ -250,6 +253,7 @@ $("#editor").addEventListener("input", (e) => {
   if (t.dataset.sf) { s[t.dataset.sf] = t.value; return; }
   const qe = t.closest("[data-qi]"); if (!qe || !t.dataset.qf) return; const q = s.questions[+qe.dataset.qi]; const k = t.dataset.qf;
   if (k === "required") q.required = t.checked;
+  else if (k === "sub") { q.sub = t.checked; renderEditor(); return; }
   else if (k === "options") q.options = t.value.split("\n").map((x) => x.trim()).filter(Boolean);
   else if (k === "placeholders") q.placeholders = t.value.split("\n").map((x) => x.trim());
   else if (["min", "max", "count"].includes(k)) q[k] = +t.value;
@@ -313,7 +317,7 @@ function renderResults() {
     (def.sections || []).forEach((sec) => {
       h += `<div class="card">${sec.title ? `<h2>${esc(sec.title)}</h2>` : ""}`;
       sec.questions.forEach((q) => {
-        h += `<div class="rq"><div class="rq-t">${esc(q.num)}. ${esc(q.text)}</div>`;
+        h += `<div class="rq"><div class="rq-t">${esc(L(q))}. ${esc(q.text)}</div>`;
         if (q.type === "scale" || q.type === "choice" || q.type === "multi") {
           const keys = q.type === "scale" ? Array.from({ length: (+q.max || 5) - (+q.min || 1) + 1 }, (_, i) => String((+q.min || 1) + i)) : (q.options || []);
           const cnt = Object.fromEntries(keys.map((k) => [k, 0])); let tot = 0, sum = 0, n = 0;
@@ -332,7 +336,7 @@ function renderResults() {
   } else {
     rows.forEach((r, i) => {
       h += `<div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(who(r, i))}</h2><span class="muted" style="font-size:13px">${fmt(r.created_at)}</span></div>`;
-      qs.forEach((q) => { const t = ansText(q, r.answers[q.id]); h += `<div class="rq"><div class="rq-t">${esc(q.num)}. ${esc(q.text)}</div><div class="ans">${t ? esc(t) : '<span class="muted">—</span>'}</div></div>`; });
+      qs.forEach((q) => { const t = ansText(q, r.answers[q.id]); h += `<div class="rq"><div class="rq-t">${esc(L(q))}. ${esc(q.text)}</div><div class="ans">${t ? esc(t) : '<span class="muted">—</span>'}</div></div>`; });
       h += `<div class="row" style="margin-top:8px"><button class="btn danger sm" data-del="${r.id}">מחיקת התשובה הזו</button></div></div>`;
     });
   }
@@ -347,7 +351,7 @@ $("#res").addEventListener("click", async (e) => {
 });
 $("#xlsx").onclick = () => {
   const s = st.res, def = s.definition || {}, qs = R.allQuestions(def);
-  const head = ["#", "שם", "תאריך", ...qs.map((q) => `${q.num}. ${q.text}`)];
+  const head = ["#", "שם", "תאריך", ...qs.map((q) => `${L(q)}. ${q.text}`)];
   const data = [head, ...st.resRows.map((r, i) => [i + 1, r.respondent_name || "", fmt(r.created_at), ...qs.map((q) => ansText(q, r.answers[q.id]))])];
   const wb = XLSX.utils.book_new(); const ws = XLSX.utils.aoa_to_sheet(data);
   ws["!cols"] = head.map((_, i) => ({ wch: i < 3 ? 14 : 40 })); ws["!views"] = [{ RTL: true }];
@@ -355,7 +359,7 @@ $("#xlsx").onclick = () => {
   XLSX.utils.book_append_sheet(wb, ws, "תשובות");
   const sc = qs.filter((q) => q.type === "scale");
   if (sc.length) {
-    const sum = [["שאלה", "ממוצע", "מספר משיבים"], ...sc.map((q) => { const v = st.resRows.map((r) => r.answers[q.id]).filter((x) => x != null); return [`${q.num}. ${q.text}`, v.length ? +(v.reduce((a, b) => a + +b, 0) / v.length).toFixed(2) : "", v.length]; })];
+    const sum = [["שאלה", "ממוצע", "מספר משיבים"], ...sc.map((q) => { const v = st.resRows.map((r) => r.answers[q.id]).filter((x) => x != null); return [`${L(q)}. ${q.text}`, v.length ? +(v.reduce((a, b) => a + +b, 0) / v.length).toFixed(2) : "", v.length]; })];
     const ws2 = XLSX.utils.aoa_to_sheet(sum); ws2["!cols"] = [{ wch: 60 }, { wch: 10 }, { wch: 14 }]; ws2["!views"] = [{ RTL: true }];
     XLSX.utils.book_append_sheet(wb, ws2, "סיכום סולמות");
   }
@@ -364,7 +368,7 @@ $("#xlsx").onclick = () => {
 $("#copyAll").onclick = async () => {
   const s = st.res, def = s.definition || {}, qs = R.allQuestions(def);
   let t = `${s.title}\n${st.resRows.length} תשובות\n\n`;
-  qs.forEach((q) => { t += `שאלה ${q.num}: ${q.text}\n`; st.resRows.forEach((r, i) => { const a = ansText(q, r.answers[q.id]); if (a) t += `- ${who(r, i)}: ${a.replace(/\n/g, " / ")}\n`; }); t += "\n"; });
+  qs.forEach((q) => { t += `שאלה ${L(q)}: ${q.text}\n`; st.resRows.forEach((r, i) => { const a = ansText(q, r.answers[q.id]); if (a) t += `- ${who(r, i)}: ${a.replace(/\n/g, " / ")}\n`; }); t += "\n"; });
   await navigator.clipboard.writeText(t).then(() => toast("כל התשובות הועתקו"), () => prompt("העתיקו:", t));
 };
 

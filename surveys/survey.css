@@ -30,6 +30,9 @@ h2{font-size:18px;margin-bottom:6px;color:var(--btn)}
 .q-n{flex:none;min-width:28px;height:28px;border-radius:999px;background:var(--blue-soft);color:var(--btn);display:inline-flex;align-items:center;justify-content:center;font-size:14px;padding:0 6px}
 .q-h{color:var(--soft);font-size:14.5px;margin:4px 38px 0 0}
 .req{color:var(--stamp);margin-right:3px}
+.q.sub{border-top:none;padding-top:0;margin-right:38px}
+.q.sub .q-t{font-weight:600;font-size:15.5px}
+.outro p{margin:0;text-align:center;font-weight:600;color:var(--btn)}
 .q-err{color:var(--stamp);font-size:14px;margin-top:6px}
 .q.bad textarea,.q.bad input.short,.q.bad .scale{outline:2px solid var(--stamp);outline-offset:2px;border-radius:12px}
 textarea,input.short,input[type=text],input[type=email],input[type=password],input[type=number],input:not([type]),select{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:11px 12px;margin-top:10px;resize:none;line-height:1.5}

@@ -26,8 +26,8 @@
     } else {
       body = `<textarea rows="4" data-q="${q.id}" placeholder="${esc(q.placeholder ?? "התשובה שלך")}"></textarea>`;
     }
-    return `<div class="q" data-qid="${q.id}" data-type="${q.type}">
-      <div class="q-t">${q.num ? `<span class="q-n">${esc(q.num)}</span>` : ""}<span>${esc(q.text)}${req}</span></div>
+    return `<div class="q${q.sub ? " sub" : ""}" data-qid="${q.id}" data-type="${q.type}">
+      <div class="q-t">${q.num && !q.sub ? `<span class="q-n">${esc(q.num)}</span>` : ""}<span>${esc(q.text)}${req}</span></div>
       ${q.hint ? `<div class="q-h">${nl(q.hint)}</div>` : ""}
       ${body}
       <div class="q-err" hidden>זו שאלת חובה</div>
@@ -43,6 +43,7 @@
     (def.sections || []).forEach((s) => {
       h += `<section class="card sec">${s.title ? `<h2>${esc(s.title)}</h2>` : ""}${s.desc ? `<p class="muted">${nl(s.desc)}</p>` : ""}${(s.questions || []).map(qHtml).join("")}</section>`;
     });
+    if (def.outro) h += `<section class="card outro"><p>${nl(def.outro)}</p></section>`;
     el.innerHTML = h;
     el.querySelectorAll("textarea").forEach((t) => { const fit = () => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }; t.addEventListener("input", fit); });
   }
@@ -86,5 +87,6 @@
     return qs.filter((q) => !isEmpty(ans[q.id])).length / qs.length;
   }
 
-  root.SurveyRender = { renderSurvey, collect, fill, validate, progress, allQuestions, isEmpty, esc };
+  const qLabel = (q) => q.sub ? `${q.num} (המשך)` : String(q.num || "");
+  root.SurveyRender = { qLabel, renderSurvey, collect, fill, validate, progress, allQuestions, isEmpty, esc };
 })(window);
