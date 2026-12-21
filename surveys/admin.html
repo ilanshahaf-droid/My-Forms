@@ -75,6 +75,14 @@
   <section id="vList" hidden>
     <div class="top"><a class="back" href="../">→ הטפסים שלי</a><button class="btn ghost sm" id="logout">התנתקות</button></div>
     <div class="row" style="justify-content:space-between;margin-top:6px"><h1>השאלונים שלי</h1><button class="btn" id="newBtn">+ שאלון חדש</button></div>
+    <div class="card" id="ntf">
+      <div class="row" style="justify-content:space-between;align-items:center"><b>🔔 התראות על תשובות חדשות</b><span class="chip" id="ntfChip">כבוי</span></div>
+      <div class="muted" style="font-size:14px;margin:6px 0 10px">בכל פעם שמישהו ממלא שאלון שלך. בהתראה ובמייל מופיעים רק שם השאלון ומספר התשובות – לא התשובות עצמן.</div>
+      <label class="row" style="gap:8px;margin:4px 0"><input type="checkbox" id="ntfPush"> התראה בטלפון הזה</label>
+      <label class="row" style="gap:8px;margin:4px 0"><input type="checkbox" id="ntfMail"> מייל <span class="muted" id="ntfMailTo" style="font-size:14px"></span></label>
+      <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="ntfTest">שליחת התראת ניסיון</button></div>
+      <div class="status" id="ntfStatus"></div>
+    </div>
     <div id="list"></div>
   </section>
 
@@ -139,6 +147,66 @@ $("#login").onclick = async () => {
 $("#google").onclick = () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: "select_account" } } });
 $("#logout").onclick = () => sb.auth.signOut({ scope: "local" });
 
+/* ---------- התראות על תשובות (Web Push + מייל, דרך notify-survey) ---------- */
+const NFN = SURVEY_CFG.url + "/functions/v1/notify-survey";
+async function nfCall(action) {
+  const { data } = await sb.auth.getSession(); const t = data && data.session && data.session.access_token;
+  const r = await fetch(NFN, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + t, apikey: SURVEY_CFG.key }, body: JSON.stringify({ action }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ("שגיאה " + r.status)); return j;
+}
+const u8 = (b64) => { b64 = b64.replace(/-/g, "+").replace(/_/g, "/"); b64 += "=".repeat((4 - b64.length % 4) % 4); return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); };
+const nfSt = (m, cls) => { const e = $("#ntfStatus"); e.className = "status " + (cls || ""); e.textContent = m || ""; };
+async function swReg() { if (!("serviceWorker" in navigator)) return null; return (await navigator.serviceWorker.getRegistration("../")) || navigator.serviceWorker.register("../sw.js", { scope: "../" }); }
+async function nfPrefs(patch) {
+  const row = Object.assign({ user_id: st.user.id }, patch, { updated_at: new Date().toISOString() });
+  const { error } = await sb.from("survey_notify_prefs").upsert(row); if (error) throw error;
+}
+async function nfSync() {
+  const { data: p } = await sb.from("survey_notify_prefs").select("push,email").eq("user_id", st.user.id).maybeSingle();
+  const prefs = { push: p ? p.push : true, email: p ? p.email : true };
+  let here = false;
+  try { const reg = await swReg(); const sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
+    if (sub) { const { data } = await sb.from("survey_push_subs").select("id").eq("endpoint", sub.endpoint).maybeSingle(); here = !!data; } } catch (_) {}
+  $("#ntfPush").checked = here && prefs.push; $("#ntfMail").checked = prefs.email;
+  $("#ntfMailTo").textContent = st.user.email ? "(" + st.user.email + ")" : "";
+  const on = $("#ntfPush").checked || $("#ntfMail").checked; $("#ntfChip").textContent = on ? "פועל" : "כבוי"; $("#ntfChip").className = "chip " + (on ? "on" : "off");
+}
+$("#ntfPush").onchange = async (e) => {
+  const want = e.target.checked; nfSt("…");
+  try {
+    const reg = await swReg();
+    if (want) {
+      if (!reg || !("PushManager" in window)) throw new Error("הדפדפן הזה לא תומך בהתראות.");
+      if ((await Notification.requestPermission()) !== "granted") throw new Error("לא ניתן אישור להתראות. אפשר לאשר בהגדרות האתר בדפדפן.");
+      const { publicKey } = await nfCall("key");
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(publicKey) });
+      const k = sub.toJSON().keys || {};
+      const { error } = await sb.from("survey_push_subs").upsert({ user_id: st.user.id, endpoint: sub.endpoint, p256dh: k.p256dh, auth: k.auth, ua: navigator.userAgent.slice(0, 200), updated_at: new Date().toISOString() }, { onConflict: "endpoint" });
+      if (error) throw error; await nfPrefs({ push: true, email: $("#ntfMail").checked });
+      nfSt("✓ ההתראות הופעלו בטלפון הזה.", "ok");
+    } else {
+      const sub = reg && await reg.pushManager.getSubscription();
+      if (sub) await sb.from("survey_push_subs").delete().eq("endpoint", sub.endpoint);
+      nfSt("ההתראות בטלפון הזה כובו.", "ok");
+    }
+  } catch (err) { e.target.checked = !want; nfSt((err && err.message) || "הפעולה נכשלה.", "err"); }
+  nfSync();
+};
+$("#ntfMail").onchange = async (e) => {
+  try { await nfPrefs({ email: e.target.checked, push: true }); nfSt(e.target.checked ? "✓ יישלח מייל על כל תשובה חדשה." : "המיילים כובו.", "ok"); }
+  catch (err) { e.target.checked = !e.target.checked; nfSt((err && err.message) || "השמירה נכשלה.", "err"); }
+  nfSync();
+};
+$("#ntfTest").onclick = async () => {
+  nfSt("שולח…");
+  try { const r = await nfCall("test");
+    const parts = []; parts.push(r.sent ? `התראה נשלחה ל-${r.sent} מכשירים` : "אין מכשיר רשום להתראות");
+    parts.push(r.email === "sent" ? "מייל נשלח" : r.email === "no key" ? "המייל עוד לא מוגדר בשרת" : "המייל לא נשלח");
+    nfSt(parts.join(" · ") + ".", r.sent || r.email === "sent" ? "ok" : "err");
+  } catch (err) { nfSt((err && err.message) || "השליחה נכשלה.", "err"); }
+};
+
 /* ---------- רשימה ---------- */
 async function loadList() {
   view("List"); $("#list").innerHTML = '<div class="card empty">טוען…</div>';
@@ -146,9 +214,12 @@ async function loadList() {
     sb.from("survey_forms").select("id,title,active,created_at,updated_at,definition").eq("owner", st.user.id).order("created_at", { ascending: false }),
     sb.from("survey_responses").select("survey_id,created_at")
   ]);
+  nfSync().catch(() => {});
   if (error) { $("#list").innerHTML = `<div class="card empty">שגיאה בטעינה: ${esc(error.message)}</div>`; return; }
   st.surveys = sv || []; st.counts = {};
   (rs || []).forEach((r) => { const c = st.counts[r.survey_id] || (st.counts[r.survey_id] = { n: 0, last: null }); c.n++; if (!c.last || r.created_at > c.last) c.last = r.created_at; });
+  const want = new URLSearchParams(location.search).get("res");
+  if (want) { history.replaceState(null, "", location.pathname); const ws = st.surveys.find((x) => x.id === want); if (ws) { setTimeout(() => openResults(ws), 0); } }
   if (!st.surveys.length) { $("#list").innerHTML = '<div class="card empty">עוד אין שאלונים. אפשר להעלות קובץ Word של שאלון ולהפוך אותו לשאלון מקוון.</div>'; return; }
   $("#list").innerHTML = st.surveys.map((s) => {
     const c = st.counts[s.id] || { n: 0 }; const nq = R.allQuestions(s.definition || {}).length;

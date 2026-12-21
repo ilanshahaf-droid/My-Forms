@@ -1,5 +1,5 @@
 /* Service Worker – הטפסים שלי PWA (כולל עבודה בלי אינטרנט) */
-const CACHE = "mmale-tfasim-v10";
+const CACHE = "mmale-tfasim-v11";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -88,4 +88,22 @@ self.addEventListener("fetch", (e) => {
   }
 
   // כל השאר (Supabase, Google): רק מהרשת.
+});
+
+/* ---------- התראות בדחיפה (תשובה חדשה לשאלון) ---------- */
+self.addEventListener("push", (e) => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "הטפסים שלי", {
+    body: d.body || "", tag: d.tag || "my-forms", renotify: true, dir: "rtl", lang: "he",
+    icon: "icon-192.png", badge: "icon-192.png", data: { url: d.url || "./" }
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  e.waitUntil((async () => {
+    const all = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of all) { if (c.url.split("#")[0] === url && "focus" in c) return c.focus(); }
+    return clients.openWindow(url);
+  })());
 });
