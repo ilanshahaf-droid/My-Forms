@@ -706,11 +706,7 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
   <div class="ck-qlinks"><button type="button" class="x" id="ckQAbs">🤒 לא עובד היום</button><button type="button" class="x" id="ckQMore">יומן חודשי ודו״ח ‹</button></div>
 </section>
 
-<!-- ניווט מהיר: חיפוש, מועדפים והמשך טיוטה -->
-<section class="step tab m-dash" id="quickNav" aria-label="ניווט מהיר">
-  <div class="qn-row" id="qnDraftsRow" hidden><div class="qn-lbl">✏️ להמשיך מאיפה שהפסקת</div><div class="qn-chips" id="qnDrafts"></div></div>
-  <div class="qn-row"><div class="qn-lbl">★ מועדפים</div><div class="qn-chips" id="qnFavs"></div></div>
-</section>
+
 
 
 <!-- Back button – visible only when inside a specific form -->
@@ -834,6 +830,12 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
 
 
 <!-- ========== רשימת טפסים ========== -->
+<!-- ניווט מהיר בלשונית טפסים: המשך טיוטה ומועדפים -->
+<section class="step tab m-forms" id="quickNav" aria-label="ניווט מהיר">
+  <div class="qn-row" id="qnDraftsRow" hidden><div class="qn-lbl">✏️ להמשיך מאיפה שהפסקת</div><div class="qn-chips" id="qnDrafts"></div></div>
+  <div class="qn-row"><div class="qn-lbl">★ מועדפים</div><div class="qn-chips" id="qnFavs"></div></div>
+</section>
+
 <section class="step tab m-forms" id="formsList"><span class="punch">📋</span>
   <h2>כל הטפסים</h2>
   <p class="hint">בחרו טופס למילוי. אפשר להוסיף טפסים נוספים בעתיד.</p>
