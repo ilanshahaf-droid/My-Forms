@@ -736,15 +736,16 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
 </section>
 
 <h2 class="dash-cat tab m-dash" id="catReports"><span aria-hidden="true">📊</span> דוחות ושאלונים</h2>
-<section class="step tab m-dash" id="dash"><span class="punch">📊</span>
-  <h2>לוח בקרה</h2>
+<p class="hint tab m-dash dash-cat-hint">לחיצה על כרטיס פותחת אותו.</p>
+<section class="step tab m-dash dash-set" id="dash"><span class="punch">📊</span>
+  <h2>סטטוס הדוחות</h2>
   <p class="hint">מתי הופק לאחרונה כל דוח. לחיצה על כרטיס פותחת את התיקייה שלו בקבצים בענן.</p>
   <div class="dgrid" id="dgrid"></div>
   <h3 class="ftitle" id="recentTitle" style="margin-top:22px">פעילות אחרונה</h3>
   <div class="activity-list" id="recent"></div>
 </section>
 
-<section class="step tab m-dash" id="surveysCard"><span class="punch">📝</span>
+<section class="step tab m-dash dash-set" id="surveysCard"><span class="punch">📝</span>
   <h2>השאלונים שלי</h2>
   <p class="hint">שאלונים מקוונים לשליחה בקישור: יצירה מקובץ Word, מעקב אחרי התשובות וייצוא לאקסל.</p>
   <div class="bar"><button type="button" class="primary" onclick="location.href='surveys/admin.html'">לשאלונים ‹</button></div>
@@ -752,7 +753,6 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
 
 
 <h2 class="dash-cat tab m-dash" id="catSettings"><span aria-hidden="true">⚙️</span> הגדרות</h2>
-<p class="hint tab m-dash dash-cat-hint">לחיצה על כרטיס פותחת אותו.</p>
 <section class="step tab m-dash dash-set" id="s1"><span class="punch">👤</span>
   <h2>הפרטים שלי</h2>
   <p class="hint">נשמרים בדפדפן הזה בלבד, כדי שלא תצטרך למלא אותם כל חודש.</p>
@@ -7193,6 +7193,10 @@ var DASHC = (function(){
   const SUM = { s1: () => { const n = (document.querySelector("#name") || {}).value, sig = store.get("att_sig"); return (n && sig) ? "✓ " + n : "חסרים פרטים או חתימה"; },
     myForms: () => { const k = document.querySelectorAll("#mfList input:checked").length; return k ? k + " טפסים נבחרו" : "עוד לא נבחרו טפסים"; },
     uiSettings: () => "צבעים, גופן, גודל וסדר",
+    dash: () => { const L = window.lastReports; if(!L) return "טוען…"; const ts = Object.values(L).map(x => x && x.t).filter(Boolean); if(!ts.length) return "עוד לא הופקו דוחות";
+      const d = new Date(Math.max(...ts)); d.setHours(0,0,0,0); const t0 = new Date(); t0.setHours(0,0,0,0); const n = Math.round((t0 - d) / 864e5);
+      return `${ts.length} דוחות · האחרון ${n <= 0 ? "היום" : n === 1 ? "אתמול" : "לפני " + n + " ימים"}`; },
+    surveysCard: () => "יצירה, תשובות וייצוא",
     secCard: () => { try{ const c = JSON.parse(localStorage.getItem("sec_lock") || "null"); return c ? (c.bio ? "🔒 נעילה בקוד + 👆 אצבע" : "🔒 נעילה בקוד") : "ללא נעילה"; }catch(_){ return ""; } } };
   function set(sec, open, save){
     sec.classList.toggle("closed", !open); const h = sec.querySelector(":scope>h2"); if(h) h.setAttribute("aria-expanded", open ? "true" : "false");

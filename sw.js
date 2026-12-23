@@ -1,5 +1,5 @@
 /* Service Worker – הטפסים שלי PWA (כולל עבודה בלי אינטרנט) */
-const CACHE = "mmale-tfasim-v14";
+const CACHE = "mmale-tfasim-v15";
 const PRECACHE = [
   "./",
   "./index.html",
