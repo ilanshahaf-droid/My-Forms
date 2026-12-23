@@ -88,7 +88,10 @@ console.log("נעילה והצפנה");
 {
   const ctx2 = await browser.newContext({ serviceWorkers: "block" });
   await ctx2.route(/supabase\.co|googleapis|google\.com|gstatic/, (r) => r.abort());
-  await ctx2.addInitScript(() => { if (localStorage.getItem("smk_init")) return; localStorage.setItem("smk_init", "1");
+  await ctx2.addInitScript(() => {
+    // מדמה שארית גלויה מגרסה קודמת: רץ לפני vault.js, כשהכספת כבר קיימת
+    if (localStorage.getItem("sec_vault") && !localStorage.getItem("smk_mig")) { localStorage.setItem("smk_mig", "1"); localStorage.setItem("ck_today", "שארית-גלויה"); }
+    if (localStorage.getItem("smk_init")) return; localStorage.setItem("smk_init", "1");
     localStorage.setItem("att_name", "שם סודי"); localStorage.setItem("hofesh_form", JSON.stringify({ v: { x: "טיוטה סודית" } })); localStorage.setItem("other_app", "לא לגעת"); });
   const p2 = await ctx2.newPage(); const e2 = []; p2.on("pageerror", (e) => e2.push(e.message));
   await p2.goto(URL0); await p2.waitForTimeout(1200);
@@ -105,6 +108,8 @@ console.log("נעילה והצפנה");
   await p2.fill("#svPin", "246813"); await p2.click("#svGo"); await p2.waitForTimeout(2500);
   const nm = await p2.inputValue("#name").catch(() => "");
   nm === "שם סודי" ? ok("קוד נכון פותח, והפרטים במקום") : bad("אחרי פתיחה: " + nm);
+  const mig = await p2.evaluate(() => new Promise((r) => setTimeout(() => { let t = ""; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); t += k + "=" + Storage.prototype.getItem.call(localStorage, k); } r({ leak: /שארית-גלויה/.test(t), read: localStorage.getItem("ck_today") }); }, 500)));
+  !mig.leak && mig.read === "שארית-גלויה" ? ok("שארית גלויה מגרסה קודמת נספגה לכספת ונמחקה") : bad("מיגרציה: " + JSON.stringify(mig));
   const ss = await p2.evaluate(() => { let t = ""; for (let i = 0; i < sessionStorage.length; i++) { const k = sessionStorage.key(i); t += k + "=" + sessionStorage.getItem(k); } return t; });
   /שם סודי|טיוטה סודית|sv_h/.test(ss) ? bad("נתונים מפוענחים ב-sessionStorage") : ok("שום נתון מפוענח לא נכתב ל-sessionStorage");
   const ck = await p2.evaluate(() => { localStorage.setItem("ck_today", "החתמה-סודית"); localStorage.setItem("ck_wps", "מקום-סודי"); return new Promise((r) => setTimeout(() => { let t = ""; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); t += Storage.prototype.getItem.call(localStorage, k); } r(/החתמה-סודית|מקום-סודי/.test(t)); }, 400)); });

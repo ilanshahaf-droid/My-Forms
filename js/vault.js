@@ -83,17 +83,29 @@ var SECV = (window.SECV && window.SECV.active) ? window.SECV : (function(){   //
 
   /* ---------- מסך הפתיחה (כשהכספת נעולה): שאר הדף לא נטען בכלל ---------- */
   async function unwrapWith(kek, box){ return open(kek, box); }
-  async function finish(keyBytes){
+  /* שלב 1: פענוח (נכשל = קוד/אצבע שגויים) */
+  async function decryptAll(keyBytes){
     var k = await aesKey(keyBytes);
-    var m = JSON.parse(dec.decode(await open(k, V)));
-    Object.keys(m).forEach(function(x){ if(expired(x)) delete m[x]; });
-    try{ oRem.call(LS, "sec_fails"); }catch(_){}
+    return { k: k, m: JSON.parse(dec.decode(await open(k, V))) };
+  }
+  /* שלב 2: טעינת האפליקציה לתוך אותו חלון (נכשל = בעיית רשת/מטמון, לא הקוד) */
+  async function finish(keyBytes, got){
     var res = await fetch(location.pathname + location.search, { credentials: "same-origin" }).catch(function(){ return null; });
     if(!res || !res.ok) res = await caches.match("./index.html", { ignoreSearch: true });
+    if(!res) throw new Error("LOAD");
     var html = await res.text();
-    M = m; K = k; Kraw = keyBytes; mode = "open";       // הכספת פתוחה – רק בזיכרון של החלון הזה
+    var m = got.m;
+    Object.keys(m).forEach(function(x){ if(expired(x)) delete m[x]; });
+    /* מיגרציה: מפתח רגיש שעדיין שמור גלוי (מגרסה קודמת, או שנוסף לרשימה) – נספג לכספת והעותק הגלוי נמחק */
+    var stray = [];
+    for(var i = 0; i < LS.length; i++){ var key = LS.key(i); if(key && SENS.test(key)) stray.push(key); }
+    stray.forEach(function(key){ if(!Object.prototype.hasOwnProperty.call(m, key)){ var v = oGet.call(LS, key); if(v != null) m[key] = v; } });
+    M = m; K = got.k; Kraw = keyBytes; mode = "open";       // הכספת פתוחה – רק בזיכרון של החלון הזה
+    if(stray.length){ await persist(); stray.forEach(function(key){ raw.rem(key); }); }
+    try{ oRem.call(LS, "sec_fails"); }catch(_){}
     document.open(); document.write(html); document.close();   // האפליקציה נטענת לתוך אותו חלון
   }
+  var LOAD_MSG = "הקוד נכון, אבל טעינת האפליקציה נכשלה. בדוק את החיבור לאינטרנט ונסה שוב.";
   async function bioGet(){
     var cred = V.bio && V.bio.cred; if(!cred) throw new Error("no bio");
     var pk = { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: unb64u(cred), transports: ["internal", "hybrid"] }], userVerification: "required", timeout: 60000 };
@@ -130,13 +142,19 @@ var SECV = (window.SECV && window.SECV.active) ? window.SECV : (function(){   //
         if(busyU) return; var pin = document.getElementById("svPin").value.trim(); if(!pin) return;
         if(Date.now() < waitUntil){ msg("יותר מדי ניסיונות. נסה שוב בעוד " + Math.ceil((waitUntil - Date.now()) / 1000) + " שניות."); return; }
         busyU = true; msg("פותח…");
-        try{ var kek = await pinKek(pin, V.pin.salt); var kb = await unwrapWith(kek, V.pin); await finish(kb); }
-        catch(e){ fails++; document.getElementById("svPin").value = ""; if(fails >= 5) waitUntil = Date.now() + 30000 * Math.pow(2, Math.min(fails - 5, 6)); saveFails(); msg("הקוד שגוי."); busyU = false; }
+        var kb, got;
+        try{ var kek = await pinKek(pin, V.pin.salt); kb = await unwrapWith(kek, V.pin); got = await decryptAll(kb); }
+        catch(e){ kb = null; }
+        if(kb){ try{ await finish(kb, got); }catch(e){ msg(LOAD_MSG); busyU = false; } return; }
+        { fails++; document.getElementById("svPin").value = ""; if(fails >= 5) waitUntil = Date.now() + 30000 * Math.pow(2, Math.min(fails - 5, 6)); saveFails(); msg("הקוד שגוי."); busyU = false; }
       }
       async function byBio(auto){
         if(busyU) return; busyU = true; msg("");
-        try{ var kek = await bioGet(); var kb = await unwrapWith(kek, V.bio); await finish(kb); }
-        catch(e){ busyU = false; if(!auto || (e && e.name !== "NotAllowedError" && e.name !== "AbortError")) msg(e && e.name === "NotAllowedError" ? "" : "טביעת האצבע לא זמינה כרגע. אפשר להקליד את הקוד."); setTimeout(function(){ document.getElementById("svPin").focus(); }, 50); }
+        var kb = null, got;
+        try{ var kek = await bioGet(); kb = await unwrapWith(kek, V.bio); got = await decryptAll(kb); }
+        catch(e){ kb = null; var err = e; }
+        if(kb){ try{ await finish(kb, got); }catch(e2){ msg(LOAD_MSG); busyU = false; } return; }
+        { var e = err; busyU = false; if(!auto || (e && e.name !== "NotAllowedError" && e.name !== "AbortError")) msg(e && e.name === "NotAllowedError" ? "" : "טביעת האצבע לא זמינה כרגע. אפשר להקליד את הקוד."); setTimeout(function(){ document.getElementById("svPin").focus(); }, 50); }
       }
       document.getElementById("svGo").onclick = byPin;
       document.getElementById("svPin").addEventListener("keydown", function(e){ if(e.key === "Enter") byPin(); });
