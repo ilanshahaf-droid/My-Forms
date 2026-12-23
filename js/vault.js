@@ -116,6 +116,7 @@ var SECV = (window.SECV && window.SECV.active) ? window.SECV : (function(){   //
     return devKey(false);
   }
   function lockPage(){
+    if(!document.querySelector('meta[name="viewport"]')) document.write('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">');   // בלי זה המסך מוצג זעיר בטלפון
     document.write('<plaintext style="display:none">');   // מכאן והלאה הדף נקרא כטקסט – שום קוד של האפליקציה לא רץ
     document.addEventListener("DOMContentLoaded", function(){
       document.title = "הטפסים שלי – נעול";

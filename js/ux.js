@@ -10,7 +10,7 @@ var DASHC = (function(){
       return `${ts.length} דוחות · האחרון ${n <= 0 ? "היום" : n === 1 ? "אתמול" : "לפני " + n + " ימים"}`; },
     surveysCard: () => "יצירה, תשובות וייצוא",
     acctCard: () => { const e = (document.querySelector("#acctEmail") || {}).textContent || "", st = (document.querySelector("#syncState") || {}).textContent || ""; return [e, st].filter(Boolean).join(" · "); },
-    secCard: () => { try{ const c = JSON.parse(localStorage.getItem("sec_lock") || "null"); return c ? (c.bio ? "🔒 נעילה בקוד + 👆 אצבע" : "🔒 נעילה בקוד") : "ללא נעילה"; }catch(_){ return ""; } } };
+    secCard: () => { try{ const c = JSON.parse(localStorage.getItem("sec_lock") || "null"); const bio = c && c.bio && !(window.SECV && SECV.active && !SECV.bioKind); return c ? (bio ? "🔒 נעילה בקוד + 👆 אצבע" : "🔒 נעילה בקוד") : "ללא נעילה"; }catch(_){ return ""; } } };
   function set(sec, open, save){
     sec.classList.toggle("closed", !open); const h = sec.querySelector(":scope>h2"); if(h) h.setAttribute("aria-expanded", open ? "true" : "false");
     if(save){ const a = get().filter(x => x !== sec.id); if(open) a.push(sec.id); localStorage.setItem(KEY, JSON.stringify(a)); }
@@ -161,7 +161,8 @@ var SEC = (function(){
     const c = cfg();
     $s("#secOn").checked = !!c; $s("#secMins").value = String(c ? c.mins : 5);
     $s("#secPinBox").hidden = true; $s("#secChange").hidden = !c; $s("#secLockNow").hidden = !c;
-    $s("#secBio").checked = !!(c && c.bio); $s("#secBioRow").hidden = true;
+    const bioLost = !!(c && c.bio && window.SECV && SECV.active && !SECV.bioKind);   // הופעל לפני ההצפנה – צריך להפעיל מחדש
+    $s("#secBio").checked = !!(c && c.bio) && !bioLost; $s("#secBioRow").hidden = true;
     const enc = (window.SECV && SECV.active), bk = window.SECV ? SECV.bioKind : null;
     $s("#secEnc").hidden = !c;
     const weak = c && !(c.len >= 6);
@@ -205,6 +206,16 @@ var SEC = (function(){
     if(await askConfirm("למחוק מהמכשיר הזה את כל מה ש״הטפסים שלי״ שמרה בו: פרטים אישיים, חתימה, טיוטות והגדרות? מה שנשמר בענן לא יימחק. האפליקציות האחרות שלך לא מושפעות.", { ok: "מחיקה מהמכשיר" })) wipe();
   };
   render();
+  /* טביעת אצבע שהופעלה לפני שהנתונים הוצפנו לא יכולה לפתוח את הכספת – מציעים להפעיל אותה מחדש, פעם אחת */
+  setTimeout(async () => {
+    const c = cfg();
+    if(!(c && c.bio && window.SECV && SECV.active && !SECV.bioKind) || sessionStorage.getItem("sec_bio_asked")) return;
+    sessionStorage.setItem("sec_bio_asked", "1");
+    if(!(await askConfirm("הנתונים במכשיר מוצפנים עכשיו, ולכן צריך להפעיל מחדש את הפתיחה בטביעת אצבע (פעם אחת). להפעיל עכשיו?", { ok: "👆 הפעלה", cancel: "לא עכשיו", danger: false }))) return;
+    try{ const r = await SECV.enableBio(); c.bio = r.cred; localStorage.setItem(KEY, JSON.stringify(c)); render(); if(window.DASHC) DASHC.sums();
+      setStatus("#secStatus", "✓ טביעת האצבע הופעלה מחדש. בפעם הבאה אפשר לפתוח באצבע.", "ok"); }
+    catch(err){ delete c.bio; localStorage.setItem(KEY, JSON.stringify(c)); render(); if(window.DASHC) DASHC.sums(); }
+  }, 1200);
   return { lock, wipe };
 })();
 
