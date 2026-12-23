@@ -466,6 +466,12 @@ dialog.ck-dlg form{padding:20px 18px}
 .ck-qhead h2{margin:0 !important}
 .ck-qtime{font-size:26px;font-weight:700}
 .ck-quick .ck-big{margin-top:12px}
+/* כניסה ויציאה זה לצד זה – שתיהן תמיד זמינות; הפעולה הצפויה בולטת, השנייה רגילה */
+.ck-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ck-pair .ck-big{margin-top:16px}
+.ck-quick .ck-pair .ck-big{margin-top:12px}
+.ck-big.dim{opacity:.55;box-shadow:none}
+.ck-big.dim:hover,.ck-big.dim:focus-visible{opacity:.85}
 .ck-chips{grid-template-columns:repeat(auto-fit,minmax(96px,1fr)) !important}
 .ck-place{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--rule)}
 .ck-place:last-child{border-bottom:none}

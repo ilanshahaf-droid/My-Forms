@@ -147,8 +147,8 @@ const st = { filter: null, wp: localStorage.getItem("ck_wp") || "", open: null, 
 
 /* ---------- היום (מסך מלא + כרטיס מהיר בלוח הבקרה) ---------- */
 const VIEWS = [
-  { chips:"#ckChips",  note:"#ckNote",  btn:"#ckBtn",  live:"#ckLive",  liveText:"#ckLiveText",  status:"#ckTodayStatus", stale:"#ckStale" },
-  { chips:"#ckQChips", note:"#ckQNote", btn:"#ckQBtn", live:"#ckQLive", liveText:"#ckQLiveText", status:"#ckQStatus",     stale:"#ckQStale" }
+  { chips:"#ckChips",  note:"#ckNote",  bin:"#ckIn",  bout:"#ckOut",  live:"#ckLive",  liveText:"#ckLiveText",  status:"#ckTodayStatus", stale:"#ckStale" },
+  { chips:"#ckQChips", note:"#ckQNote", bin:"#ckQIn", bout:"#ckQOut", live:"#ckQLive", liveText:"#ckQLiveText", status:"#ckQStatus",     stale:"#ckQStale" }
 ];
 const statusAll = (msg, kind) => VIEWS.forEach(v => setStatus(v.status, msg, kind));
 function renderChips(){
@@ -157,7 +157,7 @@ function renderChips(){
     `<button type="button" class="ck-chip" style="--wp:${w.color}" aria-pressed="${w.name===st.wp}" data-wp="${e(w.name)}">${e(w.name)}</button>`).join("")
     : `<div class="ck-warn" style="grid-column:1/-1;margin:0">עוד לא הוגדרו מקומות עבודה.<br><button type="button" class="ck-setup">הגדרת מקומות העבודה שלי</button></div>`;
   VIEWS.forEach(v => { $(v.chips).innerHTML = html; const b = $(v.chips).querySelector(".ck-setup"); if(b) b.onclick = goPlaces;
-    $(v.btn).disabled = !WORKPLACES.length && !(st.open && st.open.work_date === isoDate(new Date())); });
+    $(v.bin).disabled = !WORKPLACES.length; });
 }
 VIEWS.forEach(v => {
   $(v.chips).addEventListener("click", async ev => {
@@ -174,7 +174,8 @@ VIEWS.forEach(v => {
     try{ st.open = await db.update(st.open.id, {note: $(v.note).value.trim() || null}); loadToday(); statusAll("ההערה נשמרה","ok"); }
     catch(err){ statusAll(errMsg(err), "err"); }
   });
-  $(v.btn).addEventListener("click", () => clockToggle(v));
+  $(v.bin).addEventListener("click", () => punchIn(v));
+  $(v.bout).addEventListener("click", () => punchOut(v));
 });
 function tick(){
   const mode = document.body.dataset.mode; if(mode !== "clock" && mode !== "dash") return;
@@ -188,18 +189,18 @@ function tick(){
 function renderStatus(){
   const today = isoDate(new Date()), o = st.open, on = !!(o && o.work_date === today);
   VIEWS.forEach(v => {
-    const stale = $(v.stale), btn = $(v.btn); stale.hidden = true;
+    const stale = $(v.stale), bin = $(v.bin), bout = $(v.bout); stale.hidden = true;
     if(o && !on){
       stale.hidden = false;
       stale.innerHTML = `נשאר דיווח פתוח מ-${heDate(o.work_date)} (${e(o.workplace)}, כניסה <span class="ck-num">${t5(o.time_in)}</span>).<br><button type="button" class="ck-fix">הזנת שעת יציאה</button>`;
       stale.querySelector(".ck-fix").onclick = () => openEditor(o);
     }
     if(on){
-      btn.textContent = "יציאה"; btn.className = "ck-big out"; $(v.live).hidden = false;
+      bin.className = "ck-big in dim"; bout.className = "ck-big out"; $(v.live).hidden = false;
       $(v.liveText).innerHTML = `בעבודה ב${e(o.workplace)} מאז <span class="ck-num">${t5(o.time_in)}</span> · <span class="ck-num ck-elapsed"></span>`;
       if(document.activeElement !== $(v.note)) $(v.note).value = o.note || "";
     } else {
-      btn.textContent = "כניסה"; btn.className = "ck-big in"; $(v.live).hidden = true;
+      bin.className = "ck-big in"; bout.className = "ck-big out dim"; $(v.live).hidden = true;
     }
   });
   if(on && o.workplace !== st.wp){ st.wp = o.workplace; renderChips(); }
@@ -244,6 +245,27 @@ async function clockToggle(v){
     renderStatus(); loadToday(); if(typeof renderDash === "function") renderDash();
   }catch(err){ statusAll(errMsg(err), "err"); }
   busy = false;
+}
+/* שני כפתורים קבועים: כניסה ויציאה, תמיד זמינים */
+async function punchIn(v){
+  if(busy) return;
+  const today = isoDate(new Date()), o = st.open;
+  if(o && o.work_date === today){   // כבר בעבודה – סוגרים את הנוכחי ופותחים חדש (למשל מעבר בין מקומות)
+    if(!(await askConfirm(`כבר רשומה כניסה ב-${t5(o.time_in)} (${o.workplace}). לרשום עכשיו יציאה ממנה, ומיד כניסה חדשה ב${st.wp}?`, { ok: "כן, כניסה חדשה", cancel: "ביטול", danger: false }))) return;
+    await clockToggle(v);
+  }
+  await clockToggle(v);
+}
+async function punchOut(v){
+  if(busy) return;
+  const now = new Date(), today = isoDate(now), o = st.open;
+  if(o && o.work_date === today) return clockToggle(v);
+  if(o && o.work_date !== today) return openEditor(o);   // נשאר דיווח פתוח מיום קודם – משלימים לו יציאה
+  /* לא נרשמה כניסה היום: פותחים דיווח עם שעת היציאה של עכשיו, וממלאים רק את שעת הכניסה */
+  openEditor(null, today);
+  $("#ckDlgTitle").textContent = "יציאה בלי כניסה – מה הייתה שעת הכניסה?";
+  $("#ckEdOut").value = hhmm(now); $("#ckEdIn").value = "";
+  setTimeout(() => { try{ $("#ckEdIn").focus(); }catch(_){} }, 60);
 }
 $("#ckQMore").onclick = () => setMode("clock");
 function entryRow(x, withDate){
