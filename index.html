@@ -10,6 +10,21 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1C2541">
 <script>try{ var u=JSON.parse(localStorage.getItem("ui_prefs")||"{}"); if(u.theme==="light"||u.theme==="dark") document.documentElement.setAttribute("data-theme",u.theme); }catch(e){}</script>
+<script>
+/* נעילה: מסתירים את התוכן ומבקשים טביעת אצבע כבר בתחילת הטעינה, לפני שכל האפליקציה נטענת */
+(function(){ try{
+  var c = JSON.parse(localStorage.getItem("sec_lock") || "null"); if(!c) return;
+  document.documentElement.classList.add("pre-lock");
+  if(c.bio && window.PublicKeyCredential && navigator.credentials){
+    var s = c.bio.replace(/-/g, "+").replace(/_/g, "/"); s += "===".slice((s.length + 3) % 4);
+    var id = Uint8Array.from(atob(s), function(ch){ return ch.charCodeAt(0); });
+    window.__bioEarly = navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials: [{ type: "public-key", id: id, transports: ["internal"] }], userVerification: "required", timeout: 60000 } })
+      .then(function(a){ return !!(new Uint8Array(a.response.authenticatorData)[32] & 4); }).catch(function(){ return false; });
+  }
+}catch(e){} })();
+</script>
+<style>html.pre-lock body{visibility:hidden}</style>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -638,6 +653,21 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
   .step{box-shadow:none!important;border:1px solid #ccc!important;break-inside:avoid}
   input,select,textarea{border:none!important;border-bottom:1px solid #999!important;background:transparent!important}
 }
+
+/* ===== לוח הבקרה לפי נושאים ===== */
+.dash-cat{font-size:15px;font-weight:800;letter-spacing:.02em;color:var(--soft);margin:26px 4px 8px;display:flex;align-items:center;gap:8px}
+.dash-cat::after{content:"";flex:1;height:1px;background:var(--rule)}
+#catToday{margin-top:6px}
+.dash-cat-hint{margin:-4px 6px 8px;font-size:13px}
+.dash-set>h2{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:0;user-select:none}
+.dash-set>h2::after{content:"‹";font-size:22px;color:var(--soft);transition:transform .2s;transform:rotate(-90deg)}
+.dash-set.closed>h2::after{transform:rotate(0)}
+.dash-set:not(.closed)>h2{margin-bottom:10px}
+.dash-set.closed>:not(h2):not(.punch){display:none!important}
+.dash-set.closed{padding-top:14px;padding-bottom:14px}
+.dash-set>h2:focus-visible{outline:2px solid var(--btn);outline-offset:4px;border-radius:6px}
+.dash-set .dset-sum{font-size:13px;font-weight:400;color:var(--soft);margin-inline-start:auto}
+.dash-set:not(.closed) .dset-sum{display:none}
 </style>
 
 </head>
@@ -658,6 +688,7 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
 </div>
 
 <!-- כרטיס שעון מהיר – ראש לוח הבקרה -->
+<h2 class="dash-cat tab m-dash" id="catToday"><span aria-hidden="true">☀️</span> היום</h2>
 <section class="step tab m-dash ck-quick" id="ckQuick">
   <div class="ck-qhead"><h2>שעון נוכחות</h2><span class="ck-qtime ck-num" id="ckQTime">--:--</span></div>
   <div class="ck-warn" id="ckQStale" hidden></div>
@@ -704,6 +735,7 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
   <div class="status" role="status" aria-live="polite" id="authStatus"></div>
 </section>
 
+<h2 class="dash-cat tab m-dash" id="catReports"><span aria-hidden="true">📊</span> דוחות ושאלונים</h2>
 <section class="step tab m-dash" id="dash"><span class="punch">📊</span>
   <h2>לוח בקרה</h2>
   <p class="hint">מתי הופק לאחרונה כל דוח. לחיצה על כרטיס פותחת את התיקייה שלו בקבצים בענן.</p>
@@ -719,7 +751,28 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
 </section>
 
 
-<section class="step tab m-dash" id="myForms"><span class="punch">🗂</span>
+<h2 class="dash-cat tab m-dash" id="catSettings"><span aria-hidden="true">⚙️</span> הגדרות</h2>
+<p class="hint tab m-dash dash-cat-hint">לחיצה על כרטיס פותחת אותו.</p>
+<section class="step tab m-dash dash-set" id="s1"><span class="punch">👤</span>
+  <h2>הפרטים שלי</h2>
+  <p class="hint">נשמרים בדפדפן הזה בלבד, כדי שלא תצטרך למלא אותם כל חודש.</p>
+  <div class="row2">
+    <div><label class="f" for="name">שם מלא</label><input type="text" id="name" autocomplete="name"></div>
+    <div><label class="f" for="tz">ת.ז.</label><input type="text" id="tz" inputmode="numeric"></div>
+  </div>
+  <label class="f">חתימה</label>
+  <img id="sigPreview" alt="החתימה השמורה">
+  <canvas id="sigPad" aria-label="משטח חתימה – חתום עם האצבע או העכבר"></canvas>
+  <div class="bar">
+    <button id="sigSave">שמור חתימה</button>
+    <button id="sigClear">נקה</button>
+    <label class="filebtn">העלה תמונת חתימה<input type="file" id="sigFile" accept="image/*"></label>
+    <button id="sigRedo" hidden>חתום מחדש</button>
+  </div>
+  <div class="status" role="status" aria-live="polite" id="s1status"></div>
+</section>
+
+<section class="step tab m-dash dash-set" id="myForms"><span class="punch">🗂</span>
   <h2>בחירת טפסים</h2>
   <p class="hint">בחרו באילו טפסים אתם משתמשים. רק הם יופיעו בלוח הבקרה, ברשימת הטפסים ובקבצים בענן. הבחירה נשמרת בחשבון, ואפשר לשנות אותה בכל רגע. שום קובץ לא נמחק.</p>
   <div class="ck-warn" id="mfEmpty" hidden>👋 ברוכים הבאים! סמנו את הטפסים שאתם צריכים, והאפליקציה תציג רק אותם.</div>
@@ -727,7 +780,7 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
   <div class="status" role="status" aria-live="polite" id="mfStatus"></div>
 </section>
 
-<section class="step tab m-dash" id="uiSettings"><span class="punch">🎨</span>
+<section class="step tab m-dash dash-set" id="uiSettings"><span class="punch">🎨</span>
   <h2>עיצוב</h2>
   <p class="hint">צבעים, גופן, גודל הכתב וסדר הטפסים. נשמר בחשבון, ועובר לכל המכשירים.</p>
   <fieldset class="grp"><legend>מצב תצוגה</legend><div class="opts">
@@ -752,7 +805,7 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
   <div class="status" role="status" aria-live="polite" id="uiStatus"></div>
 </section>
 
-<section class="step tab m-dash" id="secCard"><span class="punch">🔐</span>
+<section class="step tab m-dash dash-set" id="secCard"><span class="punch">🔐</span>
   <h2>פרטיות ואבטחה</h2>
   <p class="hint">מומלץ במכשיר שאנשים אחרים משתמשים בו. החיבור ל-Google Drive נשמר רק עד שסוגרים את הדפדפן.</p>
   <label class="sec-sw"><input type="checkbox" id="secOn"> <span><b>נעילה בקוד</b><br><small>האפליקציה ננעלת כשפותחים אותה ואחרי זמן ללא שימוש</small></span></label>
@@ -772,24 +825,6 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
   <div class="status" role="status" aria-live="polite" id="secStatus"></div>
 </section>
 
-<section class="step tab m-dash" id="s1"><span class="punch">👤</span>
-  <h2>הפרטים שלי</h2>
-  <p class="hint">נשמרים בדפדפן הזה בלבד, כדי שלא תצטרך למלא אותם כל חודש.</p>
-  <div class="row2">
-    <div><label class="f" for="name">שם מלא</label><input type="text" id="name" autocomplete="name"></div>
-    <div><label class="f" for="tz">ת.ז.</label><input type="text" id="tz" inputmode="numeric"></div>
-  </div>
-  <label class="f">חתימה</label>
-  <img id="sigPreview" alt="החתימה השמורה">
-  <canvas id="sigPad" aria-label="משטח חתימה – חתום עם האצבע או העכבר"></canvas>
-  <div class="bar">
-    <button id="sigSave">שמור חתימה</button>
-    <button id="sigClear">נקה</button>
-    <label class="filebtn">העלה תמונת חתימה<input type="file" id="sigFile" accept="image/*"></label>
-    <button id="sigRedo" hidden>חתום מחדש</button>
-  </div>
-  <div class="status" role="status" aria-live="polite" id="s1status"></div>
-</section>
 
 <!-- ========== רשימת טפסים ========== -->
 <section class="step tab m-forms" id="formsList"><span class="punch">📋</span>
@@ -3471,13 +3506,13 @@ function renderDash(){
     }
     if(window.CK) CK.dashActs(acts);
     if(window.SGN) SGN.dashActs(acts);
-    if(!profileOk) acts.unshift({text:"פרטים וחתימה – חסר",time:"השלימו בלוח הבקרה",dot:"warn",go:()=>{ const e=$("#s1"); if(e) e.scrollIntoView({behavior:"smooth"}); }});
+    if(!profileOk) acts.unshift({text:"פרטים וחתימה – חסר",time:"השלימו בלוח הבקרה",dot:"warn",go:()=>{ if(window.DASHC) DASHC.open("s1"); const e=$("#s1"); if(e) e.scrollIntoView({behavior:"smooth"}); }});
     if(!acts.length){ rec.innerHTML='<div class="empty">עדיין אין פעילות. התחילו מטופס בטפסים.</div>'; }
     else acts.slice(0,6).forEach(a=>{
       const div=document.createElement("button"); div.type="button"; div.className="activity-item";
       div.innerHTML=`<span class="activity-dot ${a.dot}"></span><span><span class="activity-text">${esc(a.text)}</span><span class="activity-time">${esc(a.time)}</span></span>`;
       div.onclick=a.go; rec.appendChild(div); });
-    updateBadges(); if(window.NAV) NAV.refresh();
+    updateBadges(); if(window.NAV) NAV.refresh(); if(window.DASHC) DASHC.sums();
   }catch(e){ /* runs before everything is set up; the next update will draw it */ }
 }
 $("#month").addEventListener("input",renderDash);
@@ -7151,6 +7186,36 @@ var STU=(function(){
 })();
 </script>
 <script>
+/* ================= לוח הבקרה: כרטיסי ההגדרות נפתחים ונסגרים ================= */
+var DASHC = (function(){
+  const KEY = "dash_open";
+  const get = () => { try{ return JSON.parse(localStorage.getItem(KEY) || "[]"); }catch(_){ return []; } };
+  const SUM = { s1: () => { const n = (document.querySelector("#name") || {}).value, sig = store.get("att_sig"); return (n && sig) ? "✓ " + n : "חסרים פרטים או חתימה"; },
+    myForms: () => { const k = document.querySelectorAll("#mfList input:checked").length; return k ? k + " טפסים נבחרו" : "עוד לא נבחרו טפסים"; },
+    uiSettings: () => "צבעים, גופן, גודל וסדר",
+    secCard: () => { try{ const c = JSON.parse(localStorage.getItem("sec_lock") || "null"); return c ? (c.bio ? "🔒 נעילה בקוד + 👆 אצבע" : "🔒 נעילה בקוד") : "ללא נעילה"; }catch(_){ return ""; } } };
+  function set(sec, open, save){
+    sec.classList.toggle("closed", !open); const h = sec.querySelector(":scope>h2"); if(h) h.setAttribute("aria-expanded", open ? "true" : "false");
+    if(save){ const a = get().filter(x => x !== sec.id); if(open) a.push(sec.id); localStorage.setItem(KEY, JSON.stringify(a)); }
+    sums();
+  }
+  function sums(){ document.querySelectorAll(".dash-set").forEach(sec => { const h = sec.querySelector(":scope>h2"); if(!h) return;
+    let sp = h.querySelector(".dset-sum"); if(!sp){ sp = document.createElement("span"); sp.className = "dset-sum"; h.appendChild(sp); }
+    try{ sp.textContent = SUM[sec.id] ? SUM[sec.id]() : ""; }catch(_){} }); }
+  const open0 = get();
+  document.querySelectorAll(".dash-set").forEach(sec => {
+    const h = sec.querySelector(":scope>h2"); if(!h) return;
+    h.setAttribute("role", "button"); h.tabIndex = 0;
+    const tog = () => set(sec, sec.classList.contains("closed"), true);
+    h.addEventListener("click", tog); h.addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); tog(); } });
+    let open = open0.includes(sec.id);
+    if(sec.id === "s1" && !(store.get("att_name") && store.get("att_sig"))) open = true;      // חסרים פרטים – פתוח
+    if(sec.id === "myForms" && document.body.classList.contains("mf-empty")) open = true;    // עוד לא נבחרו טפסים – פתוח
+    set(sec, open, false);
+  });
+  return { open(id){ const sec = document.getElementById(id); if(sec && sec.classList.contains("dash-set")) set(sec, true, true); }, sums };
+})();
+
 /* ================= דיאלוג אישור (במקום confirm של הדפדפן) ================= */
 function askConfirm(msg, o){
   o = o || {};
@@ -7190,12 +7255,12 @@ var SEC = (function(){
     <div class="status" id="lkStatus" role="status" aria-live="assertive"></div>
     <button type="button" class="x" id="lkForgot">שכחתי את הקוד</button></div>`;
   document.body.appendChild(ov);
-  function lock(){
+  function lock(noAuto){
     const c = cfg(); if(!c || locked) return;
-    locked = true; ov.hidden = false; document.body.classList.add("is-locked");
+    locked = true; ov.hidden = false; document.body.classList.add("is-locked"); document.documentElement.classList.remove("pre-lock");
     document.querySelectorAll("dialog[open]").forEach(d => { try{ d.close(); }catch(_){} });
     $s("#lkPin").value = ""; setStatus("#lkStatus", ""); $s("#lkBio").hidden = !c.bio;
-    if(c.bio){ const go = () => { if(locked && document.visibilityState === "visible") bioUnlock(); }; setTimeout(go, 350); }   // מבקש את האצבע מיד
+    if(c.bio){ if(!noAuto && document.visibilityState === "visible") bioUnlock(); }   // מבקש את האצבע מיד
     else setTimeout(() => $s("#lkPin").focus(), 50);
   }
   async function tryUnlock(){
@@ -7248,7 +7313,15 @@ var SEC = (function(){
     if(document.visibilityState === "hidden") hiddenAt = Date.now();
     else if(hiddenAt && Date.now() - hiddenAt > c.mins * 60000) lock();
   });
-  if(cfg()) lock();   // בפתיחת האפליקציה – תמיד נעול
+  /* בפתיחת האפליקציה – תמיד נעול. אם בקשת טביעת האצבע כבר יצאה בתחילת הטעינה, מחכים לתשובה שלה */
+  if(cfg()){
+    if(window.__bioEarly){
+      locked = true; document.body.classList.add("is-locked");
+      window.__bioEarly.then(ok => { window.__bioEarly = null; locked = false;
+        if(ok){ document.documentElement.classList.remove("pre-lock"); document.body.classList.remove("is-locked"); last = Date.now(); }
+        else lock(true); });   // בוטל/נכשל – מסך הנעילה עם הכפתור והקוד, בלי לקפוץ שוב
+    } else lock();
+  }
 
   /* --- מחיקת כל הנתונים המקומיים --- */
   async function wipe(){
@@ -7414,7 +7487,7 @@ var PRE = (function(){
   });
   dlg.querySelector("#preBody").addEventListener("click", e => {
     const b = e.target.closest("[data-i]"); if(!b) return; e.preventDefault();
-    const it = current.all[+b.dataset.i]; if(it.el) jump(it.el); else if(it.go){ dlg.close("fix"); setMode("dash"); setTimeout(() => { const t = $s(it.go); if(t) t.scrollIntoView({ behavior: "smooth" }); }, 80); }
+    const it = current.all[+b.dataset.i]; if(it.el) jump(it.el); else if(it.go){ dlg.close("fix"); setMode("dash"); setTimeout(() => { if(window.DASHC) DASHC.open(it.go.slice(1)); const t = $s(it.go); if(t) t.scrollIntoView({ behavior: "smooth" }); }, 80); }
   });
   function check(k){
     return new Promise(res => {
