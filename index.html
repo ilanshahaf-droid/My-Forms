@@ -588,6 +588,8 @@ button.danger{background:#b91c1c;color:#fff;border-color:#b91c1c}
 #lockScreen[hidden]{display:none}
 .lk-box{width:min(340px,100%);text-align:center;background:var(--card);border:1px solid var(--rule);border-radius:20px;padding:26px 20px}
 .lk-ico{font-size:40px}
+.lk-bio{margin:14px auto 4px;display:flex;font-size:16px;padding:12px 18px;border-radius:14px}
+.lk-bio span{font-size:22px}
 #lkPin{text-align:center;font-size:24px;letter-spacing:.35em;margin:6px 0 4px}
 body.is-locked>*:not(#lockScreen){visibility:hidden}
 .sec-sw{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;cursor:pointer}
@@ -763,6 +765,7 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
   </div>
   <label class="f" for="secMins">נעילה אחרי</label>
   <select id="secMins"><option value="1">דקה ללא שימוש</option><option value="5">5 דקות ללא שימוש</option><option value="15">15 דקות ללא שימוש</option><option value="30">30 דקות ללא שימוש</option></select>
+  <label class="sec-sw" id="secBioRow" hidden><input type="checkbox" id="secBio"> <span><b>👆 פתיחה בטביעת אצבע</b><br><small>במקום להקליד את הקוד. הקוד נשאר כגיבוי.</small></span></label>
   <div class="bar"><button type="button" id="secLockNow" hidden>🔒 נעילה עכשיו</button><button type="button" id="secChange" class="x" hidden>החלפת קוד</button></div>
   <div class="sec-wipe"><button type="button" class="danger" id="secWipe">🧹 מחיקת כל הנתונים מהמכשיר הזה</button>
   <p class="hint" style="margin:6px 0 0">מוחק פרטים, חתימה, טיוטות והגדרות שנשמרו בדפדפן, ומנתק את החשבון. מה שנשמר בענן נשאר.</p></div>
@@ -7183,6 +7186,7 @@ var SEC = (function(){
     <p class="hint" style="margin:0 0 12px">הקלד את קוד הנעילה כדי להמשיך.</p>
     <input type="password" id="lkPin" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="קוד נעילה" dir="ltr">
     <div class="bar" style="justify-content:center"><button type="button" class="primary" id="lkGo">פתיחה</button></div>
+    <button type="button" class="lk-bio" id="lkBio" hidden><span aria-hidden="true">👆</span> פתיחה בטביעת אצבע</button>
     <div class="status" id="lkStatus" role="status" aria-live="assertive"></div>
     <button type="button" class="x" id="lkForgot">שכחתי את הקוד</button></div>`;
   document.body.appendChild(ov);
@@ -7190,7 +7194,9 @@ var SEC = (function(){
     const c = cfg(); if(!c || locked) return;
     locked = true; ov.hidden = false; document.body.classList.add("is-locked");
     document.querySelectorAll("dialog[open]").forEach(d => { try{ d.close(); }catch(_){} });
-    $s("#lkPin").value = ""; setStatus("#lkStatus", ""); setTimeout(() => $s("#lkPin").focus(), 50);
+    $s("#lkPin").value = ""; setStatus("#lkStatus", ""); $s("#lkBio").hidden = !c.bio;
+    if(c.bio){ const go = () => { if(locked && document.visibilityState === "visible") bioUnlock(); }; setTimeout(go, 350); }   // מבקש את האצבע מיד
+    else setTimeout(() => $s("#lkPin").focus(), 50);
   }
   async function tryUnlock(){
     const c = cfg(); if(!c){ unlock(); return; }
@@ -7202,7 +7208,34 @@ var SEC = (function(){
     else setStatus("#lkStatus", "הקוד שגוי.", "err");
   }
   function unlock(){ locked = false; ov.hidden = true; document.body.classList.remove("is-locked"); last = Date.now(); }
+  /* --- טביעת אצבע / זיהוי פנים (WebAuthn): הטלפון מאמת, והאפליקציה מקבלת רק "אושר" --- */
+  const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  async function bioAvail(){ try{ return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(_){ return false; } }
+  async function bioCreate(){
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: rnd(32), rp: { name: "הטפסים שלי" },
+      user: { id: rnd(16), name: "נעילת הטפסים שלי", displayName: "נעילת הטפסים שלי" },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },
+      timeout: 60000, attestation: "none" } });
+    return b64u(cred.rawId);
+  }
+  async function bioCheck(id){
+    const a = await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: "public-key", id: unb64u(id), transports: ["internal"] }], userVerification: "required", timeout: 60000 } });
+    const ad = new Uint8Array(a.response.authenticatorData);
+    return !!(ad[32] & 0x04);   // הדגל UV: הטלפון אימת את המשתמש (אצבע/פנים)
+  }
+  let bioBusy = false;
+  async function bioUnlock(){
+    const c = cfg(); if(!c || !c.bio || bioBusy) return; bioBusy = true;
+    try{ if(await bioCheck(c.bio)){ fails = 0; unlock(); } else setStatus("#lkStatus", "האימות לא הושלם. אפשר להקליד את הקוד.", "err"); }
+    catch(e){ if(e && e.name !== "NotAllowedError" && e.name !== "AbortError") setStatus("#lkStatus", "טביעת האצבע לא זמינה כרגע. אפשר להקליד את הקוד.", "err"); }
+    finally{ bioBusy = false; }
+  }
   $s("#lkGo").onclick = tryUnlock;
+  $s("#lkBio").onclick = bioUnlock;
   $s("#lkPin").addEventListener("keydown", e => { if(e.key === "Enter") tryUnlock(); });
   $s("#lkForgot").onclick = async () => {
     if(await askConfirm("בלי הקוד אי אפשר לפתוח את הנעילה. אפשר למחוק את כל הנתונים מהמכשיר הזה ולהתחבר מחדש – מה שנשמר בענן לא יימחק. למחוק?", { ok: "מחיקה והתחברות מחדש" })) wipe();
@@ -7232,6 +7265,8 @@ var SEC = (function(){
     const c = cfg();
     $s("#secOn").checked = !!c; $s("#secMins").value = String(c ? c.mins : 5);
     $s("#secPinBox").hidden = true; $s("#secChange").hidden = !c; $s("#secLockNow").hidden = !c;
+    $s("#secBio").checked = !!(c && c.bio); $s("#secBioRow").hidden = true;
+    if(c) bioAvail().then(ok => { $s("#secBioRow").hidden = !ok; });
   }
   $s("#secOn").addEventListener("change", async e => {
     if(e.target.checked){ $s("#secPinBox").hidden = false; $s("#secPin1").value = $s("#secPin2").value = ""; $s("#secPin1").focus(); e.target.checked = false; return; }
@@ -7244,11 +7279,19 @@ var SEC = (function(){
     if(!/^\d{4,8}$/.test(a)) return setStatus("#secStatus", "הקוד צריך להיות 4 עד 8 ספרות.", "err");
     if(a !== b) return setStatus("#secStatus", "שני הקודים לא זהים.", "err");
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
-    localStorage.setItem(KEY, JSON.stringify({ salt, hash: await hashPin(a, salt), mins: +$s("#secMins").value || 5 }));
+    const old = cfg();
+    localStorage.setItem(KEY, JSON.stringify({ salt, hash: await hashPin(a, salt), mins: +$s("#secMins").value || 5, ...(old && old.bio ? { bio: old.bio } : {}) }));
     setStatus("#secStatus", "✓ הנעילה הופעלה. בפעם הבאה שתפתח את האפליקציה, או אחרי זמן ללא שימוש, יתבקש הקוד.", "ok"); render();
   };
   $s("#secMins").addEventListener("change", () => { const c = cfg(); if(c){ c.mins = +$s("#secMins").value || 5; localStorage.setItem(KEY, JSON.stringify(c)); setStatus("#secStatus", "נשמר.", "ok"); } });
   $s("#secLockNow").onclick = lock;
+  $s("#secBio").addEventListener("change", async e => {
+    const c = cfg(); if(!c){ e.target.checked = false; return; }
+    if(e.target.checked){
+      try{ c.bio = await bioCreate(); localStorage.setItem(KEY, JSON.stringify(c)); setStatus("#secStatus", "✓ טביעת האצבע הופעלה. בפעם הבאה שהאפליקציה תינעל, אפשר לפתוח אותה באצבע.", "ok"); }
+      catch(err){ e.target.checked = false; setStatus("#secStatus", err && err.name === "NotAllowedError" ? "ההפעלה בוטלה." : "לא הצלחתי להפעיל טביעת אצבע במכשיר הזה (" + ((err && err.name) || "שגיאה") + ").", "err"); }
+    } else { delete c.bio; localStorage.setItem(KEY, JSON.stringify(c)); setStatus("#secStatus", "הפתיחה בטביעת אצבע כובתה. הקוד ממשיך לעבוד.", "ok"); }
+  });
   $s("#secWipe").onclick = async () => {
     if(await askConfirm("למחוק מהמכשיר הזה את כל מה שנשמר בו: פרטים אישיים, חתימה, טיוטות, הגדרות וחיבור לחשבון? מה שנשמר בענן לא יימחק, ואפשר יהיה להתחבר שוב.", { ok: "מחיקה מהמכשיר" })) wipe();
   };
