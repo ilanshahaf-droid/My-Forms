@@ -1,5 +1,5 @@
 /* Service Worker – הטפסים שלי PWA (כולל עבודה בלי אינטרנט) */
-const CACHE = "mmale-tfasim-v11";
+const CACHE = "mmale-tfasim-v12";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -19,10 +19,15 @@ const PRECACHE = [
   "./stu_n612.pdf"
 ];
 // ספריות חיצוניות שהאפליקציה צריכה כדי לעלות גם בלי חיבור
+// הספריות נשמרות בתוך האתר עצמו (lib/) ולא נטענות מ-CDN – כדי שאף שרת חיצוני לא יוכל להחליף אותן
 const LIBS = [
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"
+  "./lib/supabase.min.js",
+  "./lib/591.supabase.js",
+  "./lib/jszip.min.js",
+  "./lib/xlsx.full.min.js",
+  "./lib/jspdf.umd.min.js",
+  "./lib/pdf.min.js",
+  "./lib/pdf-lib.min.js"
 ];
 // שרתים שמותר לשמור מהם עותק (ספריות וגופנים). Supabase ו-Google API לא נשמרים לעולם.
 const CDN = /^(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com)$/;
@@ -31,7 +36,7 @@ self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     await Promise.all(PRECACHE.map((u) => c.add(u).catch(() => {})));      // קובץ חסר לא מפיל את ההתקנה
-    await Promise.all(LIBS.map((u) => c.add(new Request(u, { mode: "cors" })).catch(() => {})));
+    await Promise.all(LIBS.map((u) => c.add(u).catch(() => {})));
     await self.skipWaiting();
   })());
 });

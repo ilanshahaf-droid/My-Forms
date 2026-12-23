@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- מדיניות אבטחה: קוד רק מהאתר עצמו (lib/) ומ-Google; חיבורים רק ל-Supabase ול-Google -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://pznpibrlcbjpcoxagxns.supabase.co https://*.googleusercontent.com https://accounts.google.com; connect-src 'self' data: blob: https://pznpibrlcbjpcoxagxns.supabase.co wss://pznpibrlcbjpcoxagxns.supabase.co https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>הטפסים שלי</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1C2541">
@@ -13,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="lib/supabase.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 /* ===== הגדרות ענן: מדביקים כאן את הפרטים מ-Supabase (Project Settings → API) =====
@@ -24,7 +27,7 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 /* ===== Google Drive: מזהה ההתחברות (Client ID) מ-Google Cloud. ריק = בלי כפתור דרייב ===== */
 const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.googleusercontent.com";
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="lib/xlsx.full.min.js"></script>
 <style>
 :root{
   --paper:#F4F6FA; --card:#FFFFFF; --ink:#0F172A; --soft:#64748B; --rule:#E2E8F0;
@@ -64,7 +67,7 @@ section.step{background:var(--card);border:1px solid var(--rule);border-radius:1
 section.step h2{font-size:18px;margin-bottom:6px;font-weight:700}
 .hint{color:var(--soft);font-size:13.5px;margin:0 0 14px;line-height:1.5}
 label.f{display:block;font-weight:600;font-size:13.5px;margin:12px 0 5px;color:var(--ink)}
-input[type=text],input[type=time],input[type=date],input[type=email],input[type=password],input[type=tel],input[type=number],textarea,select{
+input[type=text],input[type=search],input[type=time],input[type=date],input[type=email],input[type=password],input[type=tel],input[type=number],textarea,select{
   font:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--rule);
   border-radius:12px;padding:11px 14px;width:100%;transition:border-color .15s,box-shadow .15s}
 input:focus,textarea:focus,select:focus{border-color:var(--focus);box-shadow:0 0 0 3px rgba(59,130,246,.15);outline:none;background:var(--card)}
@@ -578,6 +581,61 @@ dialog.ck-dlg form{padding:20px 18px}
 .ck-mgrid button[aria-current="true"]{background:var(--btn) !important;color:#fff !important;border-color:var(--btn) !important;font-weight:700}
 .ck-thism{text-align:center;margin-top:6px}
 .ck-thism button{display:inline-flex;font-weight:700;color:var(--btn);border-color:var(--btn) !important;border-radius:99px !important;padding:6px 16px !important}
+/* ===== שיפורים: דיאלוג אישור, נעילה, ניווט מהיר, בדיקה לפני הפקה, נגישות והדפסה ===== */
+button.danger{background:#b91c1c;color:#fff;border-color:#b91c1c}
+.ask-msg{font-size:16px;line-height:1.55;margin:0 0 6px;white-space:pre-line}
+#lockScreen{position:fixed;inset:0;z-index:9999;background:var(--paper);display:flex;align-items:center;justify-content:center;padding:24px}
+#lockScreen[hidden]{display:none}
+.lk-box{width:min(340px,100%);text-align:center;background:var(--card);border:1px solid var(--rule);border-radius:20px;padding:26px 20px}
+.lk-ico{font-size:40px}
+#lkPin{text-align:center;font-size:24px;letter-spacing:.35em;margin:6px 0 4px}
+body.is-locked>*:not(#lockScreen){visibility:hidden}
+.sec-sw{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;cursor:pointer}
+.sec-sw input{width:22px;height:22px;margin-top:2px;flex:none}
+.sec-sw small{color:var(--soft)}
+.sec-wipe{margin-top:16px;padding-top:12px;border-top:1px dashed var(--rule)}
+#quickNav{padding-top:16px}
+.qn-hits{display:grid;gap:6px;margin-top:8px}
+.qn-hit{justify-content:flex-start;text-align:right;gap:10px;padding:10px 12px}
+.qn-hit>span:first-child{font-size:20px}
+.qn-hit small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+.qn-row{margin-top:12px}
+.qn-lbl{font-size:13.5px;font-weight:700;color:var(--soft);margin-bottom:6px}
+.qn-chips{display:flex;flex-wrap:wrap;gap:6px}
+.qn-chip{padding:8px 12px;font-size:14px;border-radius:99px}
+.qn-chip.draft{border-color:var(--amber,#b45309);background:#fffbeb}
+.form-card-btn{position:relative}
+.fav-star{position:absolute;top:6px;inset-inline-start:8px;font-size:20px;line-height:1;width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--soft);border-radius:10px;cursor:pointer}
+.fav-star.on{color:#d97706}
+.fav-star:focus-visible{outline:2px solid var(--btn)}
+.form-card-btn.fl-hide{display:none!important}
+dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
+.pre-top{display:flex;justify-content:space-between;align-items:center}
+.pre-top h3{margin:0}
+.pre-ok{color:#15803d;font-weight:700}
+.pre-h{font-weight:700;margin:12px 0 6px;font-size:14px}
+.pre-list{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:38vh;overflow:auto}
+.pre-it{width:100%;justify-content:space-between;text-align:right;font-weight:600;font-size:14px;padding:9px 12px;min-height:40px}
+.pre-it.hard{border-color:#b91c1c;color:#b91c1c}
+.pre-prev{margin-top:12px}
+.pre-prev summary{cursor:pointer;font-weight:700;padding:8px 0}
+#prePrev{max-height:52vh;overflow:auto;background:#e5e7eb;border-radius:10px;padding:8px;display:grid;gap:8px}
+#prePrev canvas{width:100%;height:auto;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.pre-flash{outline:3px solid #f59e0b!important;outline-offset:2px;transition:outline-color .3s}
+/* גדלים: בלי טקסט קטן מ-12px, ומטרות מגע של 40px לפחות */
+.chip,.form-card-btn .badge,.ck-today,.ds-page .pn{font-size:12px}
+@media (pointer:coarse){
+  button:not(.x):not(.fav-star),.filebtn,select{min-height:40px}
+  .x{min-height:36px}
+  input[type=checkbox],input[type=radio]{min-width:22px;min-height:22px}
+}
+/* הדפסה ישירה מהדפדפן: רק התוכן, בלי כפתורים וממשק */
+@media print{
+  header,.modes-bar,.back-row,.acct,.bar,.punch,#quickNav,#ckQuick,dialog,#lockScreen,.fav-star,button,.filebtn,.status:empty{display:none!important}
+  body{background:#fff!important;color:#000!important}
+  .step{box-shadow:none!important;border:1px solid #ccc!important;break-inside:avoid}
+  input,select,textarea{border:none!important;border-bottom:1px solid #999!important;background:transparent!important}
+}
 </style>
 
 </head>
@@ -605,9 +663,18 @@ dialog.ck-dlg form{padding:20px 18px}
   <input type="text" id="ckQNote" placeholder="איפה אני היום? (לא חובה)" style="margin-top:10px">
   <button type="button" class="ck-big in" id="ckQBtn">כניסה</button>
   <div class="ck-live" id="ckQLive" hidden><span class="ck-dot"></span><span id="ckQLiveText"></span></div>
-  <div class="status" id="ckQStatus" style="text-align:center"></div>
+  <div class="status" role="status" aria-live="polite" id="ckQStatus" style="text-align:center"></div>
   <div class="status ck-pending" hidden style="text-align:center;color:var(--amber)"></div>
   <div class="ck-qlinks"><button type="button" class="x" id="ckQAbs">🤒 לא עובד היום</button><button type="button" class="x" id="ckQMore">יומן חודשי ודו״ח ‹</button></div>
+</section>
+
+<!-- ניווט מהיר: חיפוש, מועדפים והמשך טיוטה -->
+<section class="step tab m-dash" id="quickNav" aria-label="ניווט מהיר">
+  <label class="f" for="qnSearch" style="margin-top:0">🔎 חיפוש טופס</label>
+  <input type="search" id="qnSearch" placeholder="למשל: חופש, הדרכה, נוכחות…" autocomplete="off">
+  <div class="qn-hits" id="qnHits" hidden></div>
+  <div class="qn-row" id="qnDraftsRow" hidden><div class="qn-lbl">✏️ להמשיך מאיפה שהפסקת</div><div class="qn-chips" id="qnDrafts"></div></div>
+  <div class="qn-row"><div class="qn-lbl">★ מועדפים</div><div class="qn-chips" id="qnFavs"></div></div>
 </section>
 
 <div class="acct" id="acct" hidden><span>מחובר: <b id="acctEmail"></b></span><span id="syncState" class="src"></span><button id="logout">התנתק</button></div>
@@ -632,7 +699,7 @@ dialog.ck-dlg form{padding:20px 18px}
     <label class="f" for="newPass">סיסמה חדשה</label><input type="password" id="newPass" autocomplete="new-password" dir="ltr">
     <div class="bar"><button class="primary" id="setPass">שמור סיסמה</button></div>
   </div>
-  <div class="status" id="authStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="authStatus"></div>
 </section>
 
 <section class="step tab m-dash" id="dash"><span class="punch">📊</span>
@@ -655,7 +722,7 @@ dialog.ck-dlg form{padding:20px 18px}
   <p class="hint">בחרו באילו טפסים אתם משתמשים. רק הם יופיעו בלוח הבקרה, ברשימת הטפסים ובקבצים בענן. הבחירה נשמרת בחשבון, ואפשר לשנות אותה בכל רגע. שום קובץ לא נמחק.</p>
   <div class="ck-warn" id="mfEmpty" hidden>👋 ברוכים הבאים! סמנו את הטפסים שאתם צריכים, והאפליקציה תציג רק אותם.</div>
   <div class="opts mf-opts" id="mfList"></div>
-  <div class="status" id="mfStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="mfStatus"></div>
 </section>
 
 <section class="step tab m-dash" id="uiSettings"><span class="punch">🎨</span>
@@ -680,7 +747,26 @@ dialog.ck-dlg form{padding:20px 18px}
   <p class="hint" style="margin:0 0 6px">הסדר בלוח הבקרה, ברשימת הטפסים ובקבצים בענן.</p>
   <div class="ui-order" id="uiOrder"></div>
   <div class="bar" style="margin-top:12px"><button type="button" id="uiReset">איפוס לברירת המחדל</button></div>
-  <div class="status" id="uiStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="uiStatus"></div>
+</section>
+
+<section class="step tab m-dash" id="secCard"><span class="punch">🔐</span>
+  <h2>פרטיות ואבטחה</h2>
+  <p class="hint">מומלץ במכשיר שאנשים אחרים משתמשים בו. החיבור ל-Google Drive נשמר רק עד שסוגרים את הדפדפן.</p>
+  <label class="sec-sw"><input type="checkbox" id="secOn"> <span><b>נעילה בקוד</b><br><small>האפליקציה ננעלת כשפותחים אותה ואחרי זמן ללא שימוש</small></span></label>
+  <div id="secPinBox" hidden>
+    <div class="row2">
+      <div><label class="f" for="secPin1">קוד (4–8 ספרות)</label><input type="password" id="secPin1" inputmode="numeric" maxlength="8" autocomplete="new-password" dir="ltr"></div>
+      <div><label class="f" for="secPin2">שוב, לאימות</label><input type="password" id="secPin2" inputmode="numeric" maxlength="8" autocomplete="new-password" dir="ltr"></div>
+    </div>
+    <div class="bar"><button type="button" class="primary" id="secSave">שמירת הקוד</button></div>
+  </div>
+  <label class="f" for="secMins">נעילה אחרי</label>
+  <select id="secMins"><option value="1">דקה ללא שימוש</option><option value="5">5 דקות ללא שימוש</option><option value="15">15 דקות ללא שימוש</option><option value="30">30 דקות ללא שימוש</option></select>
+  <div class="bar"><button type="button" id="secLockNow" hidden>🔒 נעילה עכשיו</button><button type="button" id="secChange" class="x" hidden>החלפת קוד</button></div>
+  <div class="sec-wipe"><button type="button" class="danger" id="secWipe">🧹 מחיקת כל הנתונים מהמכשיר הזה</button>
+  <p class="hint" style="margin:6px 0 0">מוחק פרטים, חתימה, טיוטות והגדרות שנשמרו בדפדפן, ומנתק את החשבון. מה שנשמר בענן נשאר.</p></div>
+  <div class="status" role="status" aria-live="polite" id="secStatus"></div>
 </section>
 
 <section class="step tab m-dash" id="s1"><span class="punch">👤</span>
@@ -699,13 +785,15 @@ dialog.ck-dlg form{padding:20px 18px}
     <label class="filebtn">העלה תמונת חתימה<input type="file" id="sigFile" accept="image/*"></label>
     <button id="sigRedo" hidden>חתום מחדש</button>
   </div>
-  <div class="status" id="s1status"></div>
+  <div class="status" role="status" aria-live="polite" id="s1status"></div>
 </section>
 
 <!-- ========== רשימת טפסים ========== -->
 <section class="step tab m-forms" id="formsList"><span class="punch">📋</span>
   <h2>כל הטפסים</h2>
   <p class="hint">בחרו טופס למילוי. אפשר להוסיף טפסים נוספים בעתיד.</p>
+  <input type="search" id="flSearch" placeholder="🔎 חיפוש טופס…" aria-label="חיפוש טופס" autocomplete="off" style="margin-bottom:10px">
+  <div class="empty" id="flNone" hidden>לא נמצא טופס מתאים.</div>
   <div class="empty" id="mfNoForms" hidden>עוד לא נבחרו טפסים. בוחרים אותם בלוח הבקרה, תחת "בחירת טפסים".</div>
   <div class="forms-list">
     <button type="button" class="form-card-btn" data-open="clock">
@@ -775,7 +863,7 @@ dialog.ck-dlg form{padding:20px 18px}
   <h2>דיווח שעון נוכחות</h2>
   <p class="hint">טען קובץ אקסל עם דיווחי נוכחות של השעון. האפליקציה תזהה היכן חסרות החתמות.</p>
   <div class="bar"><label class="filebtn">טען קובץ אקסל של שעון נוכחות<input type="file" id="clockFile" accept=".xlsx,.xls,.csv"></label></div>
-  <div class="status" id="clockStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="clockStatus"></div>
   <details><summary>איך יוצרים קובץ אקסל מצילום</summary>
     <p>שולחים ל-Claude את צילום דוח השעון עם ההנחיה הזאת, ומורידים את קובץ האקסל שהוא יוצר:</p>
     <p id="clockPrompt" class="prompt">צור קובץ Excel מצילום דוח הנוכחות המצורף, עם ארבע עמודות בדיוק: תאריך (DD/MM/YYYY), כניסה (HH:MM), יציאה (HH:MM), סטטוס (הטקסט שבעמודת פעילות/חריגה, למשל "יום לא נסגר", "העדרות ללא דיווח" או "מנוחה בתשלום"). שורה אחת לכל תאריך שמופיע בדוח. כשאין החתמה, השאר את התא ריק. שים לב: בגלל זווית הצילום השעות עשויות להיראות מוזזות בחצי שורה מהתאריך, אז ודא שכל כניסה ויציאה משויכות לתאריך הנכון.</p>
@@ -805,7 +893,7 @@ dialog.ck-dlg form{padding:20px 18px}
   <div id="srcManual" hidden>
     <p class="hint" style="margin:10px 0 0">מסמנים את הימים בלוח בשלב 3, וכותבים את שעות הכניסה והיציאה בטבלה בשלב 4.</p>
   </div>
-  <div class="status" id="s3status"></div>
+  <div class="status" role="status" aria-live="polite" id="s3status"></div>
 </section>
 
 <section class="step tab m-work" id="s2"><span class="punch">3</span>
@@ -837,8 +925,8 @@ dialog.ck-dlg form{padding:20px 18px}
     <a id="shareOpen" class="btnlink" hidden>הורד PDF</a>
     <button id="driveBtn" class="drivebtn" hidden>שמור בדרייב</button>
   </div>
-  <div class="status" id="s5status"></div>
-  <div class="status" id="s5pdf"></div>
+  <div class="status" role="status" aria-live="polite" id="s5status"></div>
+  <div class="status" role="status" aria-live="polite" id="s5pdf"></div>
   <a id="dl" hidden></a>
 </section>
 
@@ -853,7 +941,7 @@ dialog.ck-dlg form{padding:20px 18px}
   <input type="text" id="ckNote" placeholder="למשל: בי״ס אורט, ישיבת צוות, ביקור בית">
   <button type="button" class="ck-big in" id="ckBtn">כניסה</button>
   <div class="ck-live" id="ckLive" hidden><span class="ck-dot"></span><span id="ckLiveText"></span></div>
-  <div class="status" id="ckTodayStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="ckTodayStatus"></div>
   <div class="status ck-pending" hidden style="color:var(--amber)"></div>
   <h3 class="ftitle">הדיווחים של היום</h3>
   <div id="ckTodayList"></div>
@@ -908,7 +996,7 @@ dialog.ck-dlg form{padding:20px 18px}
     <button type="button" class="drivebtn" id="ckDrive">שמור בדרייב</button>
     <button type="button" id="ckShare" hidden>שתף</button>
   </div>
-  <div class="status" id="ckRepStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="ckRepStatus"></div>
   <details id="ckPrevBox"><summary>תצוגה מקדימה</summary><div class="ck-prev"><div id="ckPreview"></div></div></details>
 </section>
 
@@ -917,7 +1005,7 @@ dialog.ck-dlg form{padding:20px 18px}
   <p class="hint">מגדירים פעם אחת, והם נשמרים בחשבון ומופיעים בכל מכשיר. שינוי שם מעדכן גם את הדיווחים הקיימים. הסרה מהרשימה לא מוחקת דיווחים. לחיצה על העיגול מחליפה צבע.</p>
   <div id="ckPlaceList"></div>
   <div class="bar"><input type="text" id="ckPlaceNew" placeholder="שם מקום עבודה חדש" style="flex:1;min-width:0"><button type="button" class="primary" id="ckPlaceAdd">הוספה</button></div>
-  <div class="status" id="ckPlaceStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="ckPlaceStatus"></div>
 </section>
 
 <!-- ========== תיעוד הדרכה (נספח ב') ========== -->
@@ -941,7 +1029,7 @@ dialog.ck-dlg form{padding:20px 18px}
     <p id="schPrompt" class="prompt" style="white-space:pre-line"></p>
     <button type="button" id="schCopy">העתק את ההנחיה</button>
   </details>
-  <div class="status" id="schStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="schStatus"></div>
   <div class="bar" id="schMonthBar" hidden><select id="schMonth" aria-label="חודש" style="flex:1;min-width:0"></select></div>
   <div class="ck-warn" id="schAskNote" hidden></div>
   <div id="schList"></div>
@@ -956,7 +1044,7 @@ dialog.ck-dlg form{padding:20px 18px}
   <div id="hdRows"></div>
   <datalist id="hdMentees"></datalist>
   <div class="bar"><button type="button" class="primary" id="hdAdd">+ הוספת מפגש</button></div>
-  <div class="status" id="hdRowsStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="hdRowsStatus"></div>
 </section>
 
 <section class="step tab m-hadracha" id="hd3"><span class="punch">3</span>
@@ -967,7 +1055,7 @@ dialog.ck-dlg form{padding:20px 18px}
     <button type="button" id="hdPdf" hidden>הורד PDF</button>
     <button type="button" id="hdDrive" class="drivebtn" hidden>שמור בדרייב</button>
   </div>
-  <div class="status" id="hdStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="hdStatus"></div>
 </section>
 
 <!-- ========== ריכוז הדרכות – נושאי הדרכות (שנתי, לכל מודרך) ========== -->
@@ -986,7 +1074,7 @@ dialog.ck-dlg form{padding:20px 18px}
     <div id="rkInstList"></div>
     <div class="bar"><input type="text" id="rkInstNew" placeholder="שם מוסד חדש" style="flex:1;min-width:0"><button type="button" class="primary" id="rkInstAdd">הוספה</button></div>
   </details>
-  <div class="status" id="rkCloudNote"></div>
+  <div class="status" role="status" aria-live="polite" id="rkCloudNote"></div>
 </section>
 
 <section class="step tab m-rikuz" id="rk2"><span class="punch">2</span>
@@ -995,7 +1083,7 @@ dialog.ck-dlg form{padding:20px 18px}
   <div class="bar" style="margin-top:0"><button type="button" id="rkAdd">+ מפגש נוסף</button></div>
   <div id="rkNew" hidden></div>
   <div id="rkRows"></div>
-  <div class="status" id="rkRowsStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="rkRowsStatus"></div>
 </section>
 
 <section class="step tab m-rikuz" id="rk3"><span class="punch">3</span>
@@ -1010,7 +1098,7 @@ dialog.ck-dlg form{padding:20px 18px}
     <button type="button" id="rkPdf" hidden>הורד PDF</button>
     <button type="button" id="rkDrive" class="drivebtn" hidden>שמור בדרייב</button>
   </div>
-  <div class="status" id="rkStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="rkStatus"></div>
 </section>
 
 <!-- ========== חתימה על מסמך ========== -->
@@ -1020,7 +1108,7 @@ dialog.ck-dlg form{padding:20px 18px}
   <label class="ds-privsw"><input type="checkbox" id="dsPriv"> <span><b>🔒 מסמך עם פרטי תלמיד – אפס שמירה</b><br><small>שום דבר לא נשמר: לא בענן, לא בטלפון ולא בטיוטה. ממלאים, חותמים ושולחים, והכול נמחק.</small></span></label>
   <div class="ds-privbar" id="dsPrivBar" hidden>🔒 מצב אפס שמירה פעיל · המסמך קיים רק בזיכרון ונמחק בסיום, או אחרי 10 דקות מחוץ לאפליקציה</div>
   <label class="filebtn ds-pick">📂 בחירת מסמך<input type="file" id="dsFile" accept="application/pdf,.pdf,image/*"></label>
-  <div class="status" id="dsLoadStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="dsLoadStatus"></div>
 </section>
 
 <section class="step tab m-docsign" id="ds2" hidden><span class="punch">2</span>
@@ -1081,7 +1169,7 @@ dialog.ck-dlg form{padding:20px 18px}
     <button type="button" id="dsNew" class="x">מסמך חדש</button>
     <button type="button" id="dsWipe" class="primary" hidden>🧹 סיום ומחיקה</button>
   </div>
-  <div class="status" id="dsStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="dsStatus"></div>
 </section>
 <!-- ========== טופסי ועדה לתלמידים – אפס שמירה ========== -->
 <section class="step tab m-stu" id="st1"><span class="punch">1</span>
@@ -1152,7 +1240,7 @@ dialog.ck-dlg form{padding:20px 18px}
     <button type="button" class="primary" id="stShare" hidden>📤 שלח</button>
     <button type="button" id="stDl" hidden>הורד</button>
   </div>
-  <div class="status" id="stStatus2"></div>
+  <div class="status" role="status" aria-live="polite" id="stStatus2"></div>
   <div class="st-prev" id="stPrevBox" hidden></div>
   <div class="bar" style="margin-top:14px"><button type="button" class="primary" id="stWipe">🧹 סיום ומחיקה</button></div>
 </section>
@@ -1202,7 +1290,7 @@ dialog.ck-dlg form{padding:20px 18px}
     <div><label class="f" for="gSrcWp">מקום העבודה של הגפ"ן</label><select id="gSrcWp"></select></div></div>
   <div class="bar"><button type="button" class="primary" id="gSrcLoad">טען שעות משעון הנוכחות</button>
     <label class="filebtn" hidden>בחר קובץ אקסל של גפ"ן<input type="file" id="gFile" accept=".xlsx,.xls,.csv"></label></div>
-  <div class="status" id="gStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="gStatus"></div>
   <div class="tablewrap"><table>
     <thead><tr><th>תאריך</th><th>יום</th><th>התחלה</th><th>סיום</th><th>סה"כ</th><th></th></tr></thead>
     <tbody id="gRows"></tbody>
@@ -1216,8 +1304,8 @@ dialog.ck-dlg form{padding:20px 18px}
   <h2>דוח הגפ"ן בוורד</h2>
   <p class="hint">נבנה על הטופס "דיווח שעות עבודה בבתי הספר במסגרת הגפ"ן". החתימה שלך נכנסת לשורת הפסיכולוג.ית. חתימות מנהל.ת ביה"ס ומנהלת השפ"ח נשארות ריקות.</p>
   <div class="bar"><button class="primary" id="gMake">הפק דוח גפ"ן</button><button id="gShare" hidden>שתף PDF</button><a id="gShareOpen" class="btnlink" hidden>הורד PDF</a><button id="gDriveBtn" class="drivebtn" hidden>שמור בדרייב</button></div>
-  <div class="status" id="gMakeStatus"></div>
-  <div class="status" id="gPdf"></div>
+  <div class="status" role="status" aria-live="polite" id="gMakeStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="gPdf"></div>
 </section>
 
 <!-- ========== בקשה למענק השתלמות ========== -->
@@ -1321,8 +1409,8 @@ dialog.ck-dlg form{padding:20px 18px}
     <button id="mDriveBtn" class="drivebtn" type="button" hidden>שמור בדרייב</button>
     <button id="mClear" type="button">טופס חדש</button>
   </div>
-  <div class="status" id="mStatus"></div>
-  <div class="status" id="mPdf"></div>
+  <div class="status" role="status" aria-live="polite" id="mStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="mPdf"></div>
 </section>
 
 <!-- ========== הצהרה על היעדרות (טופס א-1) ========== -->
@@ -1356,14 +1444,14 @@ dialog.ck-dlg form{padding:20px 18px}
   <input type="date" id="abSigDate">
   <fieldset class="grp" style="margin-top:14px"><legend>עמוד שני: אישור על מוגבלות</legend>
     <p class="hint" style="margin:0 0 8px">מסמך שמצרפים פעם אחת, והוא נכנס כעמוד שני לכל הצהרה. נשמר רק אצלך (במכשיר ובענן שלך). כשמקבלים אישור חדש – מחליפים.</p>
-    <div class="status" id="abAttInfo" style="display:block"></div>
+    <div class="status" role="status" aria-live="polite" id="abAttInfo" style="display:block"></div>
     <div class="bar" style="margin-top:8px">
       <button type="button" id="abAttPick">צרף מסמך (PDF או תמונה)</button>
       <button type="button" id="abAttView" hidden>הצג</button>
       <button type="button" id="abAttDel" class="del" hidden>הסר</button>
       <input type="file" id="abAttFile" accept="application/pdf,image/*" hidden>
     </div>
-    <div class="status" id="abAttStatus"></div>
+    <div class="status" role="status" aria-live="polite" id="abAttStatus"></div>
   </fieldset>
   <div class="bar" style="margin-top:14px">
     <button class="primary" id="abMake" type="button">הפק קובץ וורד</button>
@@ -1372,8 +1460,8 @@ dialog.ck-dlg form{padding:20px 18px}
     <button id="abDriveBtn" class="drivebtn" type="button" hidden>שמור בדרייב</button>
     <button id="abClear" type="button">טופס חדש</button>
   </div>
-  <div class="status" id="abStatus"></div>
-  <div class="status" id="abPdf"></div>
+  <div class="status" role="status" aria-live="polite" id="abStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="abPdf"></div>
 </section>
 
 <!-- ========== בקשה להיתר עבודת חוץ (עיריית חיפה) ========== -->
@@ -1460,8 +1548,8 @@ dialog.ck-dlg form{padding:20px 18px}
     <button id="owDriveBtn" class="drivebtn" type="button" hidden>שמור בדרייב</button>
     <button id="owClear" type="button">טופס חדש</button>
   </div>
-  <div class="status" id="owStatus"></div>
-  <div class="status" id="owPdf"></div>
+  <div class="status" role="status" aria-live="polite" id="owStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="owPdf"></div>
 </section>
 
 <!-- ========== טופס בכתיבה עצמית ========== -->
@@ -1508,8 +1596,8 @@ dialog.ck-dlg form{padding:20px 18px}
     <button id="cuDriveBtn" class="drivebtn" type="button" hidden>שמור בדרייב</button>
     <button id="cuClear" type="button">טופס חדש</button>
   </div>
-  <div class="status" id="cuStatus"></div>
-  <div class="status" id="cuPdf"></div>
+  <div class="status" role="status" aria-live="polite" id="cuStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="cuPdf"></div>
 </section>
 
 <dialog class="ck-dlg" id="cuPadDlg">
@@ -1558,15 +1646,15 @@ dialog.ck-dlg form{padding:20px 18px}
     <button id="hDriveBtn" class="drivebtn" type="button" hidden>שמור בדרייב</button>
     <button id="hClear" type="button">טופס חדש</button>
   </div>
-  <div class="status" id="hStatus"></div>
-  <div class="status" id="hPdf"></div>
+  <div class="status" role="status" aria-live="polite" id="hStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="hPdf"></div>
 </section>
 <!-- ========== חתימת המנהלת על בקשת החופש ========== -->
 <section class="step tab m-hofesh" id="sg1"><span class="punch">✍</span>
   <h2>חתימת המנהלת</h2>
   <p class="hint">שולחים למנהלת קישור. היא פותחת אותו בטלפון, רואה את הבקשה, ממלאת את חלק ב׳ וחותמת, בלי התקנה ובלי חשבון. כשהיא חותמת, הבקשה מופיעה כאן ובלוח הבקרה, ומפיקים ממנה טופס חתום לשליחה לאחראית על השעות.</p>
   <div class="bar"><button type="button" class="primary" id="sgSend">✍️ שלח לחתימת המנהלת</button></div>
-  <div class="status" id="sgStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="sgStatus"></div>
   <h3 class="ftitle">הבקשות שנשלחו</h3>
   <div id="sgList"><div class="empty">עוד לא נשלחו בקשות.</div></div>
 </section>
@@ -1663,7 +1751,7 @@ dialog.ck-dlg form{padding:20px 18px}
       <div class="folder-body" id="fileListCustom"><div class="folder-empty">קבצים יופיעו כאן אחרי הפקה ושמירה בענן.</div></div>
     </div>
   </div>
-  <div class="status" id="filesStatus"></div>
+  <div class="status" role="status" aria-live="polite" id="filesStatus"></div>
 </section>
 
 <dialog class="ck-dlg" id="ckDayDlg">
@@ -1714,6 +1802,7 @@ const MAANAK_B64 = "UEsDBAoAAAAAADNdTV0AAAAAAAAAAAAAAAAFAAAAd29yZC9QSwMECgAAAAAA
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const HEB_MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 const $ = s => document.querySelector(s);
+try{ localStorage.removeItem("drv_tok"); }catch(_){}   // טוקן Google Drive נשמר רק ל-session (נמחק כשסוגרים את הדפדפן)
 const store = {
   get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
   set(k,v,quiet){ try{ v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch(e){} if(!quiet&&window.cloudOnChange) cloudOnChange(k,v); }
@@ -2317,7 +2406,7 @@ let jsPdfP=null;
 function loadJsPdf(){
   if(window.jspdf) return Promise.resolve(window.jspdf);
   return jsPdfP||(jsPdfP=new Promise((res,rej)=>{ const sc=document.createElement("script");
-    sc.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    sc.src="lib/jspdf.umd.min.js";
     sc.onload=()=>window.jspdf?res(window.jspdf):rej(new Error("jspdf")); sc.onerror=()=>{ jsPdfP=null; rej(new Error("jspdf")); };
     document.head.appendChild(sc); }));
 }
@@ -2890,11 +2979,11 @@ const CUSTOM=(function(){
   })();
   const box=$("#cuSigList");
   if(box){
-    box.addEventListener("click",ev=>{ const b=ev.target.closest("[data-act]"); if(!b) return; const n=+b.closest(".cu-sig").dataset.n, act=b.dataset.act;
+    box.addEventListener("click",async ev=>{ const b=ev.target.closest("[data-act]"); if(!b) return; const n=+b.closest(".cu-sig").dataset.n, act=b.dataset.act;
       if(act==="draw") openPad(n);
       if(act==="saved") setSigs(getSigs().filter(z=>z.n!==1));
       if(act==="ins") insert(`[חתימה ${n}]`);
-      if(act==="del"){ if(!confirm("למחוק את החתימה הזו?")) return; setSigs(getSigs().filter(z=>z.n!==n)); }
+      if(act==="del"){ if(!await askConfirm("למחוק את החתימה הזו?")) return; setSigs(getSigs().filter(z=>z.n!==n)); }
     });
     box.addEventListener("change",ev=>{ const c=ev.target.closest("[data-bottom]"); if(!c) return; const n=+c.closest(".cu-sig").dataset.n;
       setSigs(getSigs().map(z=>z.n===n?{...z,bottom:c.checked}:z)); });
@@ -2967,8 +3056,8 @@ FORMS.outside.build=d=>OUTW.build(d.vals);
 
 var OUTW=(function(){
   const PW=600.949, PH=847.559;
-  const PDFLIB_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
-  const PDFJS_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", PDFJS_W="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const PDFLIB_URL="lib/pdf-lib.min.js";
+  const PDFJS_URL="lib/pdf.min.js", PDFJS_W="lib/pdf.worker.min.js";
   const libs={}; const lib=src=>libs[src]=libs[src]||new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>{ delete libs[src]; rej(new Error("טעינת ספריית ה-PDF נכשלה. בדוק את החיבור לאינטרנט.")); }; document.head.appendChild(s); });
   let src=null;
   async function bytes(){
@@ -3120,7 +3209,7 @@ function drawAbsencePdf(x,d,sig){
 var ABATT = (function(){
   const cu=()=>{ try{ return cloud.user; }catch(e){ return null; } };   // cloud מוגדר בהמשך הקובץ
   const KEY="ab_attach", CPATH="absence_attach/page2.json";
-  const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", PDFJS_W="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const PDFJS="lib/pdf.min.js", PDFJS_W="lib/pdf.worker.min.js";
   let cur=null; try{ cur=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){}
   const saveLocal=()=>{ try{ cur?localStorage.setItem(KEY,JSON.stringify(cur)):localStorage.removeItem(KEY); }catch(e){} };
   const lib=()=>window.pdfjsLib?Promise.resolve():new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=PDFJS; s.onload=res; s.onerror=()=>rej(new Error("טעינת קורא ה-PDF נכשלה. בדוק את החיבור לאינטרנט.")); document.head.appendChild(s); });
@@ -3166,7 +3255,7 @@ var ABATT = (function(){
     }catch(e){ console.error(e); setStatus("#abAttStatus",e.message||"לא הצלחתי לקרוא את הקובץ.","err"); }
   }
   async function remove(){
-    if(!confirm("להסיר את המסמך המצורף? ההצהרות הבאות יהיו בלי עמוד שני.")) return;
+    if(!await askConfirm("להסיר את המסמך המצורף? ההצהרות הבאות יהיו בלי עמוד שני.")) return;
     cur=null; saveLocal(); draw(); try{ await push(); }catch(e){} setStatus("#abAttStatus","המסמך הוסר.","ok");
   }
   // עמוד שני בוורד: מעבר עמוד ותמונת המסמך בגודל העמוד
@@ -3295,7 +3384,7 @@ async function cloudLoadForm(k,stamp){
   setStatus("#filesStatus","");
 }
 async function cloudDeleteForm(f){
-  if(!confirm("למחוק את הקובץ מהענן?")) return;
+  if(!await askConfirm("למחוק את הקובץ מהענן?")) return;
   const base="forms/"+FORMS[f.k].folder+"/"+f.stamp;
   const {error}=await cloud.sb.storage.from(BUCKET).remove([P(base+"."+(FORMS[f.k].ext||"docx")),P(base+".json")]);
   if(!error && FORMS[f.k].editing===f.stamp) FORMS[f.k].editing=null;
@@ -3320,7 +3409,7 @@ async function makeForm(k){
   }catch(e){ console.error(e); setStatus(F.status,e.message||"יצירת הקובץ נכשלה.","err"); }
   finally{ btn.disabled=false; }
 }
-KINDS.forEach(k=>{ const b=$(FORMS[k].btn); if(b) b.onclick=()=>makeForm(k); });
+KINDS.forEach(k=>{ const b=$(FORMS[k].btn); if(b) b.onclick=async()=>{ if(!window.PRE||await PRE.check(k)) makeForm(k); }; });   // קודם "בדיקה לפני הפקה"
 
 /* ================= dashboard + form states ================= */
 var cloudIndex=null;
@@ -3385,7 +3474,7 @@ function renderDash(){
       const div=document.createElement("button"); div.type="button"; div.className="activity-item";
       div.innerHTML=`<span class="activity-dot ${a.dot}"></span><span><span class="activity-text">${esc(a.text)}</span><span class="activity-time">${esc(a.time)}</span></span>`;
       div.onclick=a.go; rec.appendChild(div); });
-    updateBadges();
+    updateBadges(); if(window.NAV) NAV.refresh();
   }catch(e){ /* runs before everything is set up; the next update will draw it */ }
 }
 $("#month").addEventListener("input",renderDash);
@@ -3410,7 +3499,7 @@ function setMode(m){
 document.querySelectorAll(".modes button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 document.querySelectorAll(".form-card-btn").forEach(btn=>{ btn.onclick=()=>setMode(btn.dataset.open); });
 $("#backToForms").onclick=()=>setMode("forms");
-document.querySelectorAll(".status").forEach(el=>el.setAttribute("aria-live","polite"));
+document.querySelectorAll(".status").forEach(el=>{ el.setAttribute("aria-live","polite"); if(!el.getAttribute("role")) el.setAttribute("role","status"); });
 
 const validModes=["dash","forms","files","work","gefen","maanak","hofesh","absence","outside","custom","clock","hadracha","rikuz","docsign","stu"];
 syncFormUi(); updateBadges();
@@ -3423,17 +3512,17 @@ const drive={token:null,exp:0,client:null,folders:{}};
 const driveOn = () => !!(GOOGLE_CLIENT_ID && window.google && google.accounts && google.accounts.oauth2);
 function driveToken(){ // must be called straight from a tap: it may open Google's sign-in window
   return new Promise((res,rej)=>{
-    if(!drive.token){ try{ const c=JSON.parse(localStorage.getItem("drv_tok")||"null"); if(c&&c.t&&Date.now()<c.exp-60000){ drive.token=c.t; drive.exp=c.exp; } }catch(e){} }
+    if(!drive.token){ try{ const c=JSON.parse(sessionStorage.getItem("drv_tok")||"null"); if(c&&c.t&&Date.now()<c.exp-60000){ drive.token=c.t; drive.exp=c.exp; } }catch(e){} }
     if(drive.token && Date.now()<drive.exp-60000) return res(drive.token);
     if(!drive.client) drive.client=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:DRIVE_SCOPE,callback:()=>{}});
-    drive.client.callback=r=>{ if(r.error) return rej(r); drive.token=r.access_token; drive.exp=Date.now()+(+r.expires_in||3600)*1000; try{ localStorage.setItem("drv_tok",JSON.stringify({t:drive.token,exp:drive.exp})); }catch(e){} res(drive.token); };
+    drive.client.callback=r=>{ if(r.error) return rej(r); drive.token=r.access_token; drive.exp=Date.now()+(+r.expires_in||3600)*1000; try{ sessionStorage.setItem("drv_tok",JSON.stringify({t:drive.token,exp:drive.exp})); }catch(e){} res(drive.token); };
     drive.client.error_callback=e=>rej(e);
     const hint=(cloud.user&&cloud.user.email)||undefined;
     drive.client.requestAccessToken(hint?{login_hint:hint}:{});
   });
 }
 async function gfetch(url,opts){ const r=await fetch(url,{...opts,headers:{...((opts&&opts.headers)||{}),Authorization:"Bearer "+drive.token}});
-  if(r.status===401){ drive.token=null; try{ localStorage.removeItem("drv_tok"); }catch(e){} throw {code:"auth"}; } if(!r.ok) throw new Error("drive "+r.status); return r.json(); }
+  if(r.status===401){ drive.token=null; try{ sessionStorage.removeItem("drv_tok"); }catch(e){} throw {code:"auth"}; } if(!r.ok) throw new Error("drive "+r.status); return r.json(); }
 const qs = v => "'"+String(v).replace(/\\/g,"\\\\").replace(/'/g,"\\'")+"'";
 async function driveFolder(name,parent){
   const key=parent+"/"+name; if(drive.folders[key]) return drive.folders[key];
@@ -3722,7 +3811,7 @@ async function renderFiles(){
   setCount("folderWorkCount",wc,"ריק – עדיין אין קבצים");
   setCount("folderGefenCount",gc,"ריק – עדיין אין קבצים");
   const cb=$("#cleanBar"), cbtn=$("#cleanSources"); if(cb&&cbtn){ const n=(window.legacySources||[]).length; cb.hidden=!n; cbtn.textContent="מחק קבצי מקור ישנים ("+n+")";
-    cbtn.onclick=async()=>{ const list=(window.legacySources||[]).slice(); if(!list.length||!confirm("למחוק מהענן "+list.length+" קבצי מקור ישנים (אקסל שהועלו בעבר)? הדוחות שהופקו לא יימחקו.")) return;
+    cbtn.onclick=async()=>{ const list=(window.legacySources||[]).slice(); if(!list.length||!await askConfirm("למחוק מהענן "+list.length+" קבצי מקור ישנים (אקסל שהועלו בעבר)? הדוחות שהופקו לא יימחקו.")) return;
       const {error}=await cloud.sb.storage.from(BUCKET).remove(list.map(P)); setStatus("#filesStatus",error?"המחיקה נכשלה.":"קבצי המקור נמחקו. נשארו רק הדוחות.",error?"err":"ok"); renderFiles(); }; }
   cloudIndex={work,gef}; renderDash();
 }
@@ -3761,7 +3850,7 @@ async function cloudLoadMonth(m,ym){
   $("#s2").scrollIntoView({behavior:"smooth"});
 }
 async function cloudDeleteMonth(m,ym){
-  if(!confirm(`למחוק את כל הקבצים של ${monthLabel(ym)} מהענן?`)) return;
+  if(!await askConfirm(`למחוק את כל הקבצים של ${monthLabel(ym)} מהענן?`)) return;
   const paths=[m.report,m.hours,m.clock,m.gefen,m.snap].filter(Boolean).map(P);
   const {error}=await cloud.sb.storage.from(BUCKET).remove(paths);
   setStatus("#filesStatus",error?"המחיקה נכשלה.":"נמחק.",error?"err":"ok"); renderFiles();
@@ -4285,7 +4374,7 @@ $("#ckAddMonth").onclick = () => { const t = isoDate(new Date()); openEditor(nul
 $("#ckDlg").addEventListener("close", async () => {
   const act = $("#ckDlg").returnValue, x = st.editing;
   try{
-    if(act === "delete" && x){ if(!confirm("למחוק את הדיווח?")){ if(st.dayOpen) openDay(st.dayOpen); return; } await db.remove(x.id); }
+    if(act === "delete" && x){ if(!await askConfirm("למחוק את הדיווח?")){ if(st.dayOpen) openDay(st.dayOpen); return; } await db.remove(x.id); }
     else if(act === "save"){
       const abs = document.querySelector('input[name="ckKind"]:checked').value === "absence";
       if(!$("#ckEdDate").value) throw new Error("צריך לבחור תאריך.");
@@ -4396,10 +4485,10 @@ function reportHTML(rep){
 }
 
 /* טעינת ספריות רק כשצריך */
-const LIBS = { docx: [["https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js","docx"]],
-  xlsx: [["https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js","ExcelJS"]],
-  pdf: [["https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js","html2canvas"],
-        ["https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js","jspdf"]] };
+const LIBS = { docx: [["lib/docx.umd.js","docx"]],
+  xlsx: [["lib/exceljs.min.js","ExcelJS"]],
+  pdf: [["lib/html2canvas.min.js","html2canvas"],
+        ["lib/jspdf.umd.min.js","jspdf"]] };
 function needLib(fmt){
   return Promise.all(LIBS[fmt].map(([src, g]) => window[g] ? null : new Promise((res, rej) => {
     const s = document.createElement("script"); s.src = src;
@@ -4698,12 +4787,12 @@ $("#ckPlaceAdd").onclick = () => {
   $("#ckPlaceNew").value = ""; placesChanged(`"${name}" נוסף.`);
 };
 $("#ckPlaceNew").addEventListener("keydown", ev => { if(ev.key === "Enter"){ ev.preventDefault(); $("#ckPlaceAdd").click(); } });
-$("#ckPlaceList").addEventListener("click", ev => {
+$("#ckPlaceList").addEventListener("click", async ev => {
   const c = ev.target.closest(".ck-color");
   if(c){ const w = WORKPLACES[+c.dataset.i], k = PALETTE.indexOf(w.color); w.color = PALETTE[(k + 1) % PALETTE.length]; setPlaces(WORKPLACES); placesChanged("הצבע עודכן."); return; }
   const d = ev.target.closest("[data-del]");
   if(d){ const w = WORKPLACES[+d.dataset.del];
-    if(!confirm(`להסיר את "${w.name}" מהרשימה?\nהדיווחים הקיימים לא יימחקו.`)) return;
+    if(!await askConfirm(`להסיר את "${w.name}" מהרשימה?\nהדיווחים הקיימים לא יימחקו.`)) return;
     setPlaces(WORKPLACES.filter((_,i) => i !== +d.dataset.del)); placesChanged(`"${w.name}" הוסר מהרשימה.`); }
 });
 $("#ckPlaceList").addEventListener("change", async ev => {
@@ -5234,7 +5323,7 @@ async function hdRenderFiles(){
     const add = (label, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if(cls) b.className = cls; b.onclick = fn; bar.appendChild(b); };
     add("תיעוד הדרכה ⬇", () => cloudDownload(`hadracha/reports/${ym}.docx`, `תיעוד_הדרכה_${mLabelHd(ym).replace(" ","_")}.docx`));
     if(byYm[ym].json) add("טען לעריכה", () => loadFromCloud(ym), "primary");
-    add("מחק", async () => { if(!confirm(`למחוק את תיעוד ההדרכה של ${mLabelHd(ym)} מהענן?`)) return;
+    add("מחק", async () => { if(!await askConfirm(`למחוק את תיעוד ההדרכה של ${mLabelHd(ym)} מהענן?`)) return;
       await cloud.sb.storage.from(BUCKET).remove([P(`hadracha/reports/${ym}.docx`), P(`hadracha/reports/${ym}.json`)]); hdRenderFiles(); }, "del");
     box.appendChild(div);
   });
@@ -5427,7 +5516,7 @@ $("#schList").addEventListener("change", ev => {
   if(ev.target.type === "radio" && ev.target.closest(".sch-ed")){ const ed = ev.target.closest(".sch-ed"), sup = ev.target.value === "sup";
     ed.querySelector(".sch-names").hidden = !sup; if(sup) ed.querySelector('[data-f="names"]').focus(); }
 });
-$("#schList").addEventListener("click", ev => {
+$("#schList").addEventListener("click", async ev => {
   const q = ev.target.closest("[data-q]"), b = ev.target.closest("[data-act]");
   if(q){ const id = q.closest(".sch-row").dataset.id, it = SCH.items.find(i => i.id === id); if(!it) return;
     if(q.dataset.q === "no"){ it.decided = true; it.sup = false; schSave(); schRender(); }
@@ -5439,7 +5528,7 @@ $("#schList").addEventListener("click", ev => {
   if(act === "cancel"){ SCH.edit = null; SCH.draft = null; schRender(); return; }
   if(act === "del"){
     if(SCH.edit === "new"){ SCH.edit = null; schRender(); return; }
-    if(!confirm("למחוק את הפגישה מהלו״ז?")) return;
+    if(!await askConfirm("למחוק את הפגישה מהלו״ז?")) return;
     const gone = SCH.items.find(i => i.id === id); if(gone && !gone.manual) SCH.hidden = [...new Set([...(SCH.hidden||[]), id])];   // לא תחזור בייבוא חוזר
     SCH.items = SCH.items.filter(i => i.id !== id); SCH.edit = null; schSave(); schRender(); return; }
   if(act === "save"){
@@ -5488,10 +5577,10 @@ $("#schCal").onclick = async () => {
   setStatus("#schStatus", shared ? "בוחרים \"יומן\" ברשימת השיתוף, ומאשרים הוספה לחשבון הגוגל." :
     "קובץ היומן ירד. פותחים אותו מההורדות ובוחרים את היומן של חשבון הגוגל. במחשב: ביומן גוגל ← הגדרות ← ייבוא.", "ok");
 };
-$("#schToHd").onclick = () => {
+$("#schToHd").onclick = async () => {
   const ses = schSessions(SCH.items.filter(i => i.date.startsWith(SCH.month))); if(!ses.length) return;
   const cur = $("#hdMonth").value;
-  if(cur && cur !== SCH.month && HD.rows.some(r => (r.date||"").startsWith(cur)) && !confirm(`הטופס פתוח על ${mLabelHd(cur)}. לעבור ל${mLabelHd(SCH.month)} ולהוסיף את המפגשים שלו?`)) return;
+  if(cur && cur !== SCH.month && HD.rows.some(r => (r.date||"").startsWith(cur)) && !await askConfirm(`הטופס פתוח על ${mLabelHd(cur)}. לעבור ל${mLabelHd(SCH.month)} ולהוסיף את המפגשים שלו?`)) return;
   $("#hdMonth").value = SCH.month;
   const ms = mentees(); let added = 0, dup = 0, noName = 0;
   ses.forEach(({ item, name }) => {
@@ -5684,7 +5773,7 @@ function onNew(ev){ const el = ev.target.closest("[data-n]"); if(!el) return; co
   n[el.dataset.n] = el.type === "checkbox" ? el.checked : el.value; putNew(n); }
 $("#rkNew").addEventListener("input", onNew);
 $("#rkNew").addEventListener("change", onNew);
-$("#rkNew").addEventListener("click", ev => {
+$("#rkNew").addEventListener("click", async ev => {
   if(ev.target.id === "rkNewSave"){
     const n = getNew(); if(!n) return;
     if(!n.date) return setStatus("#rkRowsStatus", "חסר תאריך למפגש.", "err");
@@ -5696,7 +5785,7 @@ $("#rkNew").addEventListener("click", ev => {
   }
   if(ev.target.id === "rkNewSkip"){
     const n = getNew();
-    if(n && (n.content||"").trim() && !confirm("לסגור בלי לשמור? מה שהוקלד יימחק.")) return;
+    if(n && (n.content||"").trim() && !await askConfirm("לסגור בלי לשמור? מה שהוקלד יימחק.")) return;
     if(n && n.auto){ try{ localStorage.setItem("rk_skip", skipKey()); }catch(_){} }
     putNew(null); renderNew();
   }
@@ -5734,10 +5823,10 @@ function onEdit(ev){
 }
 $("#rkRows").addEventListener("change", onEdit);
 $("#rkRows").addEventListener("input", onEdit);
-$("#rkRows").addEventListener("click", ev => {
+$("#rkRows").addEventListener("click", async ev => {
   const b = ev.target.closest("[data-act]"), row = ev.target.closest(".rk-row"); if(!b || !row) return;
   const i = +row.dataset.i;
-  if(b.dataset.act === "del"){ if((RK.rows[i].content||"").trim() && !confirm("למחוק את הפגישה? יש בה תוכן.")) return; RK.rows.splice(i,1); render(); saveDraft(); }
+  if(b.dataset.act === "del"){ if((RK.rows[i].content||"").trim() && !await askConfirm("למחוק את הפגישה? יש בה תוכן.")) return; RK.rows.splice(i,1); render(); saveDraft(); }
 });
 function focusRow(i, field){
   const el = document.querySelector(`.rk-row[data-i="${i}"]`); if(!el) return;
@@ -5773,7 +5862,7 @@ function cloudNote(){
   if(box.dataset.k === key) return;   // בלי לבנות מחדש: אחרת לחיצה על הכפתור אובדת כשהשדה מאבד פוקוס
   box.dataset.k = key;
   if(key){ box.className = "status"; box.innerHTML = `בענן שמור דף של ${e(name)} לשנת ${yLabel(y)} (${stampTxt(v[0].stamp)}). <button type="button" class="x" id="rkLoadLatest">טען לעריכה</button>`;
-    $("#rkLoadLatest").onclick = () => { if(RK.rows.length && !confirm("לטעון את הגרסה מהענן במקום הפגישות שברשימה?")) return; loadFromCloud(v[0]); }; }
+    $("#rkLoadLatest").onclick = async () => { if(RK.rows.length && !await askConfirm("לטעון את הגרסה מהענן במקום הפגישות שברשימה?")) return; loadFromCloud(v[0]); }; }
   else box.innerHTML = "";
 }
 async function loadFromCloud(f){
@@ -5904,7 +5993,7 @@ async function rkRenderFiles(){
       const add = (label, fn, cls) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if(cls) b.className = cls; b.onclick = fn; bar.appendChild(b); };
       add("⬇ וורד", () => cloudDownload(`${DIR}/${base(f)}.docx`, `ריכוז_הדרכות_${f.name.replace(/\s+/g,"_")}_${yLabel(f.y).replace('"',"״")}_${stampTxt(f.stamp).split(",")[0]}.docx`));
       if(f.json) add("טען לעריכה", () => loadFromCloud(f), i ? "" : "primary");
-      add("מחק", async () => { if(!confirm(`למחוק את הגרסה מ-${stampTxt(f.stamp)} של ${f.name}?`)) return;
+      add("מחק", async () => { if(!await askConfirm(`למחוק את הגרסה מ-${stampTxt(f.stamp)} של ${f.name}?`)) return;
         await cloud.sb.storage.from(BUCKET).remove([P(`${DIR}/${base(f)}.docx`), P(`${DIR}/${base(f)}.json`)]); rkRenderFiles(); }, "del");
       div.appendChild(bar);
     });
@@ -6075,7 +6164,7 @@ $("#sgList").addEventListener("click", async ev => {
   const r = SG.list.find(x => x.id === it.dataset.id); if(!r) return; const a = b.dataset.a;
   if(a === "share"){ const how = await shareLink(r); if(how === "copied") setStatus("#sgStatus", "הקישור הועתק.", "ok"); }
   if(a === "copy"){ try{ await navigator.clipboard.writeText(linkOf(r.token)); setStatus("#sgStatus", "הקישור הועתק.", "ok"); }catch(_){ prompt("העתק את הקישור:", linkOf(r.token)); } }
-  if(a === "del"){ if(!confirm(r.status === "pending" ? "לבטל את הבקשה? הקישור שנשלח למנהלת יפסיק לעבוד." : "להסיר את הבקשה מהרשימה? (הטופס החתום שנשמר בענן לא יימחק)")) return;
+  if(a === "del"){ if(!await askConfirm(r.status === "pending" ? "לבטל את הבקשה? הקישור שנשלח למנהלת יפסיק לעבוד." : "להסיר את הבקשה מהרשימה? (הטופס החתום שנשמר בענן לא יימחק)")) return;
     await cloud.sb.from("sign_requests").delete().eq("id", r.id); delete SG.files[r.id]; await refresh(); }
   if(a === "make") await produce(r, b);
   const f = SG.files[r.id];
@@ -6145,9 +6234,9 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 <script>
 /* ================= חתימה על מסמך (PDF או תמונה) ================= */
 (function(){
-const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-const PDFJS_WORKER = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-const PDFLIB = "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
+const PDFJS = "lib/pdf.min.js";
+const PDFJS_WORKER = "lib/pdf.worker.min.js";
+const PDFLIB = "lib/pdf-lib.min.js";
 const DS = { kind: null, bytes: null, pages: [], items: [], fields: [], sel: null, cur: null, tapMode: false, file: null, padSig: null, docs: [] };
 const e = s => esc(s == null ? "" : s);
 const loaded = {};
@@ -6158,7 +6247,7 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 /* ---------- טעינת המסמך ---------- */
 $("#dsFile").onchange = async ev => {
   const f = ev.target.files[0]; ev.target.value = ""; if(!f) return;
-  if((DS.items.length || DS.fields.some(filledF)) && !confirm("להחליף את המסמך הנוכחי? מה שמילאת והחתימות יימחקו.")) return;
+  if((DS.items.length || DS.fields.some(filledF)) && !await askConfirm("להחליף את המסמך הנוכחי? מה שמילאת והחתימות יימחקו.")) return;
   if($("#dsFillDlg").open) $("#dsFillDlg").close(); setTapMode(false);
   setStatus("#dsLoadStatus", "טוען את המסמך…");
   try{
@@ -6774,7 +6863,7 @@ async function putIndex(list){ return cloud.sb.storage.from(BUCKET).upload(P(`${
 $("#dsMake").onclick = async () => {
   if(!DS.pages.length) return setStatus("#dsStatus", "קודם בוחרים מסמך.", "err");
   const name = $("#dsName").value.trim(); if(!name) return setStatus("#dsStatus", "יש לתת שם למסמך.", "err");
-  if(!DS.items.length && !DS.fields.some(f => f.kind === "sig" && f.value) && !confirm("לא הוספת חתימה. לשמור בכל זאת?")) return;
+  if(!DS.items.length && !DS.fields.some(f => f.kind === "sig" && f.value) && !await askConfirm("לא הוספת חתימה. לשמור בכל זאת?")) return;
   if($("#dsFillDlg").open) closeFill();
   const btn = $("#dsMake"); btn.disabled = true; setStatus("#dsStatus", "בונה את ה-PDF…");
   try{
@@ -6798,8 +6887,8 @@ async function shareOrOpen(f){ try{ const r = await shareFileRobust(f, "docs"); 
 $("#dsShare").onclick = () => DS.file && shareOrOpen(DS.file);
 $("#dsDl").onclick = () => DS.file && downloadBlob(DS.file, DS.file.name);
 driveButton("#dsDrive", "#dsStatus", () => DS.file, "docs");
-$("#dsNew").onclick = (ev, force) => {
-  if(!force && (DS.items.length || DS.fields.some(filledF)) && !DS.file && !confirm("להתחיל מסמך חדש? מה שמילאת והחתימות יימחקו.")) return;
+$("#dsNew").onclick = async (ev, force) => {
+  if(!force && (DS.items.length || DS.fields.some(filledF)) && !DS.file && !await askConfirm("להתחיל מסמך חדש? מה שמילאת והחתימות יימחקו.")) return;
   if($("#dsFillDlg").open) $("#dsFillDlg").close(); setTapMode(false);
   Object.assign(DS, { kind: null, bytes: null, pages: [], items: [], fields: [], cur: null, sel: null, file: null });
   clearDraft();
@@ -6848,7 +6937,7 @@ async function dsRenderFiles(){
     add("📤 שתף", async () => { const f = await fetchFile(); if(f) shareOrOpen(f); else setStatus("#filesStatus", "ההורדה נכשלה.", "err"); });
     add("שנה שם", async () => { const n = prompt("שם חדש למסמך:", d.name); if(!n || !n.trim() || n.trim() === d.name) return;
       const l = await getIndex(), x = l.find(z => z.id === d.id); if(x){ x.name = n.trim(); await putIndex(l); } dsRenderFiles(); });
-    add("מחק", async () => { if(!confirm(`למחוק את "${d.name}" מהענן?`)) return;
+    add("מחק", async () => { if(!await askConfirm(`למחוק את "${d.name}" מהענן?`)) return;
       await cloud.sb.storage.from(BUCKET).remove([P(`${DIR}/${d.id}.pdf`)]); await putIndex((await getIndex()).filter(z => z.id !== d.id)); dsRenderFiles(); }, "del");
     box.appendChild(div);
   });
@@ -6897,8 +6986,8 @@ if(cloud.user) dsRenderFiles().catch(() => {});
 var STU=(function(){
   const $s=s=>document.querySelector(s);
   const TPL={ n8:{ file:"stu_n8.pdf", base:"נספח_8_המלצת_פסיכולוג" }, n612:{ file:"stu_n612.pdf", base:"נספח_6.12_שינוי_אפיון" } };
-  const PDFLIB_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js";
-  const PDFJS_URL="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", PDFJS_W="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const PDFLIB_URL="lib/pdf-lib.min.js";
+  const PDFJS_URL="lib/pdf.min.js", PDFJS_W="lib/pdf.worker.min.js";
   const libs={}; const lib=src=>libs[src]=libs[src]||new Promise((res,rej)=>{ if(src===PDFLIB_URL&&window.PDFLib) return res(); if(src===PDFJS_URL&&window.pdfjsLib) return res();
     const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>{ delete libs[src]; rej(new Error("טעינת ספריית ה-PDF נכשלה. בדוק את החיבור לאינטרנט.")); }; document.head.appendChild(s); });
   const srcB={};
@@ -7059,6 +7148,251 @@ var STU=(function(){
 })();
 </script>
 <script>
+/* ================= דיאלוג אישור (במקום confirm של הדפדפן) ================= */
+function askConfirm(msg, o){
+  o = o || {};
+  return new Promise(res => {
+    const d = document.createElement("dialog"); d.className = "ck-dlg ask-dlg"; d.setAttribute("aria-labelledby", "askMsg");
+    const danger = o.danger !== false && /מחק|להסיר|לבטל|יימחק|יימחקו|להחליף/.test(msg);
+    d.innerHTML = `<form method="dialog"><p id="askMsg" class="ask-msg"></p>
+      <div class="bar"><button value="ok" class="${danger ? "danger" : "primary"}">${o.ok || (danger ? "כן, למחוק" : "אישור")}</button><button value="cancel">${o.cancel || "ביטול"}</button></div></form>`;
+    d.querySelector("#askMsg").textContent = msg;
+    if(!danger && !o.ok) d.querySelector('[value="ok"]').textContent = "כן";
+    document.body.appendChild(d);
+    d.addEventListener("close", () => { res(d.returnValue === "ok"); d.remove(); });
+    d.showModal(); d.querySelector('[value="cancel"]').focus();
+  });
+}
+
+/* ================= פרטיות ואבטחה: נעילה בקוד ומחיקת נתונים מקומיים ================= */
+var SEC = (function(){
+  const $s = s => document.querySelector(s);
+  const KEY = "sec_lock";   // {salt, hash, mins} – רק תקציר של הקוד, לא הקוד עצמו
+  const enc = new TextEncoder();
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  async function hashPin(pin, salt){
+    const k = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
+    return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 150000 }, k, 256));
+  }
+  const cfg = () => { try{ return JSON.parse(localStorage.getItem(KEY) || "null"); }catch(_){ return null; } };
+  let last = Date.now(), hiddenAt = 0, locked = false, fails = 0, waitUntil = 0;
+
+  /* --- מסך הנעילה --- */
+  const ov = document.createElement("div"); ov.id = "lockScreen"; ov.hidden = true; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-labelledby", "lkTitle");
+  ov.innerHTML = `<div class="lk-box"><div class="lk-ico" aria-hidden="true">🔒</div><h2 id="lkTitle">האפליקציה נעולה</h2>
+    <p class="hint" style="margin:0 0 12px">הקלד את קוד הנעילה כדי להמשיך.</p>
+    <input type="password" id="lkPin" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="קוד נעילה" dir="ltr">
+    <div class="bar" style="justify-content:center"><button type="button" class="primary" id="lkGo">פתיחה</button></div>
+    <div class="status" id="lkStatus" role="status" aria-live="assertive"></div>
+    <button type="button" class="x" id="lkForgot">שכחתי את הקוד</button></div>`;
+  document.body.appendChild(ov);
+  function lock(){
+    const c = cfg(); if(!c || locked) return;
+    locked = true; ov.hidden = false; document.body.classList.add("is-locked");
+    document.querySelectorAll("dialog[open]").forEach(d => { try{ d.close(); }catch(_){} });
+    $s("#lkPin").value = ""; setStatus("#lkStatus", ""); setTimeout(() => $s("#lkPin").focus(), 50);
+  }
+  async function tryUnlock(){
+    const c = cfg(); if(!c){ unlock(); return; }
+    if(Date.now() < waitUntil) return setStatus("#lkStatus", `יותר מדי ניסיונות. אפשר לנסות שוב בעוד ${Math.ceil((waitUntil - Date.now()) / 1000)} שניות.`, "err");
+    const pin = $s("#lkPin").value.trim(); if(!pin) return;
+    if(await hashPin(pin, c.salt) === c.hash){ fails = 0; unlock(); return; }
+    fails++; $s("#lkPin").value = "";
+    if(fails >= 5){ waitUntil = Date.now() + 30000 * Math.pow(2, Math.min(fails - 5, 4)); setStatus("#lkStatus", "הקוד שגוי. יש להמתין לפני ניסיון נוסף.", "err"); }
+    else setStatus("#lkStatus", "הקוד שגוי.", "err");
+  }
+  function unlock(){ locked = false; ov.hidden = true; document.body.classList.remove("is-locked"); last = Date.now(); }
+  $s("#lkGo").onclick = tryUnlock;
+  $s("#lkPin").addEventListener("keydown", e => { if(e.key === "Enter") tryUnlock(); });
+  $s("#lkForgot").onclick = async () => {
+    if(await askConfirm("בלי הקוד אי אפשר לפתוח את הנעילה. אפשר למחוק את כל הנתונים מהמכשיר הזה ולהתחבר מחדש – מה שנשמר בענן לא יימחק. למחוק?", { ok: "מחיקה והתחברות מחדש" })) wipe();
+  };
+  /* --- נעילה אוטומטית: אחרי זמן ללא פעילות, וכשחוזרים לאפליקציה אחרי זמן --- */
+  ["pointerdown", "keydown", "touchstart", "wheel"].forEach(t => addEventListener(t, () => { if(!locked) last = Date.now(); }, { passive: true, capture: true }));
+  setInterval(() => { const c = cfg(); if(c && !locked && Date.now() - last > c.mins * 60000) lock(); }, 15000);
+  document.addEventListener("visibilitychange", () => {
+    const c = cfg(); if(!c) return;
+    if(document.visibilityState === "hidden") hiddenAt = Date.now();
+    else if(hiddenAt && Date.now() - hiddenAt > c.mins * 60000) lock();
+  });
+  if(cfg()) lock();   // בפתיחת האפליקציה – תמיד נעול
+
+  /* --- מחיקת כל הנתונים המקומיים --- */
+  async function wipe(){
+    try{ if(window.cloud && cloud.sb) await cloud.sb.auth.signOut({ scope: "local" }); }catch(_){}
+    try{ localStorage.clear(); }catch(_){}
+    try{ sessionStorage.clear(); }catch(_){}
+    try{ if(indexedDB.databases){ for(const db of await indexedDB.databases()) if(db.name) indexedDB.deleteDatabase(db.name); } else ["ds_draft"].forEach(n => indexedDB.deleteDatabase(n)); }catch(_){}
+    try{ for(const k of await caches.keys()) await caches.delete(k); }catch(_){}
+    location.replace(location.pathname);
+  }
+
+  /* --- כרטיס ההגדרות --- */
+  function render(){
+    const c = cfg();
+    $s("#secOn").checked = !!c; $s("#secMins").value = String(c ? c.mins : 5);
+    $s("#secPinBox").hidden = true; $s("#secChange").hidden = !c; $s("#secLockNow").hidden = !c;
+  }
+  $s("#secOn").addEventListener("change", async e => {
+    if(e.target.checked){ $s("#secPinBox").hidden = false; $s("#secPin1").value = $s("#secPin2").value = ""; $s("#secPin1").focus(); e.target.checked = false; return; }
+    if(!(await askConfirm("לבטל את הנעילה בקוד?", { ok: "ביטול הנעילה", danger: false }))){ e.target.checked = true; return; }
+    localStorage.removeItem(KEY); setStatus("#secStatus", "הנעילה בוטלה.", "ok"); render();
+  });
+  $s("#secChange").onclick = () => { $s("#secPinBox").hidden = false; $s("#secPin1").value = $s("#secPin2").value = ""; $s("#secPin1").focus(); };
+  $s("#secSave").onclick = async () => {
+    const a = $s("#secPin1").value.trim(), b = $s("#secPin2").value.trim();
+    if(!/^\d{4,8}$/.test(a)) return setStatus("#secStatus", "הקוד צריך להיות 4 עד 8 ספרות.", "err");
+    if(a !== b) return setStatus("#secStatus", "שני הקודים לא זהים.", "err");
+    const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+    localStorage.setItem(KEY, JSON.stringify({ salt, hash: await hashPin(a, salt), mins: +$s("#secMins").value || 5 }));
+    setStatus("#secStatus", "✓ הנעילה הופעלה. בפעם הבאה שתפתח את האפליקציה, או אחרי זמן ללא שימוש, יתבקש הקוד.", "ok"); render();
+  };
+  $s("#secMins").addEventListener("change", () => { const c = cfg(); if(c){ c.mins = +$s("#secMins").value || 5; localStorage.setItem(KEY, JSON.stringify(c)); setStatus("#secStatus", "נשמר.", "ok"); } });
+  $s("#secLockNow").onclick = lock;
+  $s("#secWipe").onclick = async () => {
+    if(await askConfirm("למחוק מהמכשיר הזה את כל מה שנשמר בו: פרטים אישיים, חתימה, טיוטות, הגדרות וחיבור לחשבון? מה שנשמר בענן לא יימחק, ואפשר יהיה להתחבר שוב.", { ok: "מחיקה מהמכשיר" })) wipe();
+  };
+  render();
+  return { lock, wipe };
+})();
+
+/* ================= ניווט: חיפוש, מועדפים והמשך טיוטה ================= */
+var NAV = (function(){
+  const $s = s => document.querySelector(s);
+  const cards = () => [...document.querySelectorAll("#formsList .form-card-btn[data-open]")].filter(b => !b.hidden && b.style.display !== "none");
+  const info = b => ({ k: b.dataset.open, icon: (b.querySelector(".ficon") || {}).textContent || "", t: (b.querySelector(".ft") || {}).textContent || "", d: (b.querySelector(".fd") || {}).textContent || "" });
+  const favs = () => { try{ return JSON.parse(store.get("fav_forms") || "[]"); }catch(_){ return []; } };
+  const setFavs = a => store.set("fav_forms", JSON.stringify(a));
+  const norm = s => String(s).toLowerCase().replace(/["'״׳]/g, "");
+  const open = k => { const b = document.querySelector(`.form-card-btn[data-open="${k}"]`); if(b) b.click(); else setMode(k); };
+  /* כוכב מועדפים על כל כרטיס טופס */
+  function stars(){
+    const f = favs();
+    document.querySelectorAll("#formsList .form-card-btn[data-open]").forEach(b => {
+      let s = b.querySelector(".fav-star");
+      if(!s){ s = document.createElement("span"); s.className = "fav-star"; s.setAttribute("role", "button"); s.tabIndex = 0; b.appendChild(s);
+        const tog = ev => { ev.stopPropagation(); ev.preventDefault(); const a = favs(), k = b.dataset.open, i = a.indexOf(k); if(i >= 0) a.splice(i, 1); else a.push(k); setFavs(a); refresh(); };
+        s.addEventListener("click", tog); s.addEventListener("keydown", ev => { if(ev.key === "Enter" || ev.key === " ") tog(ev); }); }
+      const on = f.includes(b.dataset.open); s.textContent = on ? "★" : "☆"; s.classList.toggle("on", on);
+      s.setAttribute("aria-label", (on ? "הסרה מהמועדפים: " : "הוספה למועדפים: ") + info(b).t); s.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  /* טיוטות פתוחות */
+  function drafts(){
+    const out = [];
+    try{ const st = formStates(); Object.keys(st).forEach(k => { if(st[k] === "pending") out.push(k); }); }catch(_){}
+    try{ const h = JSON.parse(localStorage.getItem("hd_draft") || "null"); if(h && h.rows && h.rows.some(r => r && (r.date || r.name || r.content))) out.push("hadracha"); }catch(_){}
+    try{ const r = JSON.parse(localStorage.getItem("rk_draft") || "null"); if(r && r.rows && r.rows.length) out.push("rikuz"); }catch(_){}
+    return [...new Set(out)].filter(k => cards().some(b => b.dataset.open === k));
+  }
+  const chip = (x, cls) => `<button type="button" class="qn-chip ${cls || ""}" data-k="${x.k}"><span aria-hidden="true">${x.icon}</span> ${x.t.replace(/[<>&]/g, "")}</button>`;
+  function renderQuick(){
+    const all = cards().map(info), by = Object.fromEntries(all.map(x => [x.k, x]));
+    const f = favs().filter(k => by[k]), dr = drafts();
+    $s("#qnFavs").innerHTML = f.length ? f.map(k => chip(by[k])).join("") : '<span class="hint" style="margin:0">מסמנים ☆ ליד טופס ברשימת הטפסים, והוא יופיע כאן.</span>';
+    $s("#qnDraftsRow").hidden = !dr.length;
+    $s("#qnDrafts").innerHTML = dr.map(k => chip(by[k], "draft")).join("");
+  }
+  function search(q, box){
+    q = norm(q.trim()); const el = $s(box);
+    if(!q){ el.innerHTML = ""; el.hidden = true; return; }
+    const hits = cards().map(info).filter(x => norm(x.t + " " + x.d).includes(q));
+    el.hidden = false;
+    el.innerHTML = hits.length ? hits.map(x => `<button type="button" class="qn-hit" data-k="${x.k}"><span aria-hidden="true">${x.icon}</span><span><b>${x.t}</b><small>${x.d}</small></span></button>`).join("")
+      : '<div class="hint" style="margin:6px 0">לא נמצא טופס מתאים.</div>';
+  }
+  $s("#qnSearch").addEventListener("input", e => search(e.target.value, "#qnHits"));
+  $s("#flSearch").addEventListener("input", e => {
+    const q = norm(e.target.value.trim());
+    document.querySelectorAll("#formsList .form-card-btn[data-open]").forEach(b => { const x = info(b); b.classList.toggle("fl-hide", !!q && !norm(x.t + " " + x.d).includes(q)); });
+    const any = !q || cards().some(b => !b.classList.contains("fl-hide")); $s("#flNone").hidden = any;
+  });
+  document.addEventListener("click", e => { const b = e.target.closest(".qn-chip,.qn-hit"); if(!b) return; $s("#qnSearch").value = ""; search("", "#qnHits"); open(b.dataset.k); });
+  function refresh(){ try{ stars(); renderQuick(); }catch(e){ console.error(e); } }
+  return { refresh };
+})();
+
+/* ================= בדיקה לפני הפקה: שדות חסרים + תצוגה מקדימה ================= */
+var PRE = (function(){
+  const $s = s => document.querySelector(s);
+  const vis = el => !!(el.offsetParent || el.getClientRects().length);
+  function labelOf(el){
+    let t = "";
+    if(el.id){ const l = document.querySelector(`label[for="${el.id}"]`); if(l) t = l.textContent; }
+    if(!t){ const l = el.closest("label"); if(l) t = l.textContent; }
+    if(!t){ let p = el.previousElementSibling; while(p && !t){ if(p.matches("label,.f")) t = p.textContent; p = p.previousElementSibling; } }
+    if(!t){ const fs = el.closest("fieldset"); const lg = fs && fs.querySelector("legend"); if(lg) t = lg.textContent; }
+    return (t || el.placeholder || el.getAttribute("aria-label") || "שדה ללא כותרת").replace(/\s+/g, " ").replace(/[:*]\s*$/, "").trim();
+  }
+  function issues(k){
+    const F = FORMS[k], out = [];
+    let d = null; try{ d = F.data(readForm(k)); }catch(e){ out.push({ msg: (e && e.message) || "שגיאה בקריאת הטופס", hard: true }); }
+    if(d && d.error) out.push({ msg: d.error, hard: true });
+    if(d && d.warn) d.warn.forEach(w => out.push({ msg: w }));
+    if(!store.get("att_sig")) out.push({ msg: "אין חתימה שמורה – הקובץ ייצא בלי חתימה.", go: "#s1" });
+    const empty = [];
+    (F.sections || []).forEach(sel => { const sec = $s(sel); if(!sec) return;
+      sec.querySelectorAll("input,select,textarea").forEach(el => {
+        if(["checkbox", "radio", "hidden", "file", "button", "submit"].includes(el.type) || el.disabled || el.readOnly || !vis(el) || el.dataset.optional != null) return;
+        if(!String(el.value || "").trim()) empty.push({ msg: labelOf(el), el });
+      });
+      sec.querySelectorAll("fieldset").forEach(fs => {   // קבוצת בחירה בלי שום סימון
+        const r = fs.querySelectorAll('input[type="radio"]'); if(!r.length || !vis(fs)) return;
+        if(![...r].some(x => x.checked)) empty.push({ msg: labelOf(r[0]) + " – לא נבחרה אפשרות", el: r[0] });
+      });
+    });
+    return { list: out, empty, d };
+  }
+  function jump(el){
+    dlg.close("fix");
+    setTimeout(() => { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("pre-flash"); setTimeout(() => el.classList.remove("pre-flash"), 2200); try{ el.focus({ preventScroll: true }); }catch(_){} }, 60);
+  }
+  const dlg = document.createElement("dialog"); dlg.className = "ck-dlg pre-dlg"; dlg.setAttribute("aria-labelledby", "preTitle");
+  dlg.innerHTML = `<form method="dialog"><div class="pre-top"><h3 id="preTitle">בדיקה לפני הפקה</h3><button value="cancel" class="x" aria-label="סגירה">✕</button></div>
+    <div id="preBody" role="status" aria-live="polite"></div>
+    <details class="pre-prev" id="prePrevBox"><summary>👁 תצוגה מקדימה של הטופס</summary><div id="prePrev"><div class="hint">טוען…</div></div></details>
+    <div class="bar"><button value="ok" class="primary" id="preOk">הפקת הקובץ</button><button value="fix">חזרה לטופס</button></div></form>`;
+  document.body.appendChild(dlg);
+  let current = null;
+  dlg.querySelector("#prePrevBox").addEventListener("toggle", async e => {
+    if(!e.target.open || !current || current.done) return; current.done = true;
+    const box = $s("#prePrev");
+    try{
+      const blob = await buildPdf(current.k, current.d.pdf);
+      await (window.pdfjsLib ? Promise.resolve() : new Promise((r, j) => { const s = document.createElement("script"); s.src = "lib/pdf.min.js"; s.onload = r; s.onerror = j; document.head.appendChild(s); }));
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "lib/pdf.worker.min.js";
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise; box.innerHTML = "";
+      for(let n = 1; n <= Math.min(pdf.numPages, 3); n++){
+        const pg = await pdf.getPage(n), vp = pg.getViewport({ scale: 1.4 }), c = document.createElement("canvas");
+        c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise; box.appendChild(c);
+      }
+      if(pdf.numPages > 3) box.insertAdjacentHTML("beforeend", `<div class="hint">ועוד ${pdf.numPages - 3} עמודים…</div>`);
+    }catch(err){ box.innerHTML = '<div class="hint">אין תצוגה מקדימה לטופס הזה.</div>'; }
+  });
+  dlg.querySelector("#preBody").addEventListener("click", e => {
+    const b = e.target.closest("[data-i]"); if(!b) return; e.preventDefault();
+    const it = current.all[+b.dataset.i]; if(it.el) jump(it.el); else if(it.go){ dlg.close("fix"); setMode("dash"); setTimeout(() => { const t = $s(it.go); if(t) t.scrollIntoView({ behavior: "smooth" }); }, 80); }
+  });
+  function check(k){
+    return new Promise(res => {
+      const r = issues(k), all = [...r.list, ...r.empty]; current = { k, d: r.d, all, done: false };
+      const hard = r.list.some(x => x.hard);
+      const li = (x, i) => `<li><button type="button" class="pre-it ${x.hard ? "hard" : ""}" data-i="${i}">${String(x.msg).replace(/[<>&]/g, "")}${x.el || x.go ? ' <span aria-hidden="true">‹</span>' : ""}</button></li>`;
+      let h = "";
+      if(!all.length) h = '<p class="pre-ok">✓ כל השדות מלאים. אפשר להפיק.</p>';
+      if(r.list.length) h += `<p class="pre-h">${hard ? "צריך לתקן לפני ההפקה:" : "שים לב:"}</p><ul class="pre-list">${r.list.map((x, i) => li(x, i)).join("")}</ul>`;
+      if(r.empty.length) h += `<p class="pre-h">שדות ריקים (${r.empty.length}) – לחיצה קופצת לשדה. ייתכן שחלקם לא חובה:</p><ul class="pre-list">${r.empty.map((x, i) => li(x, r.list.length + i)).join("")}</ul>`;
+      $s("#preBody").innerHTML = h;
+      const ok = $s("#preOk"); ok.disabled = hard || !r.d; ok.textContent = all.length && !hard ? "הפקה בכל זאת" : "הפקת הקובץ";
+      dlg.querySelector("#prePrevBox").open = false; $s("#prePrev").innerHTML = '<div class="hint">טוען…</div>';
+      dlg.addEventListener("close", () => res(dlg.returnValue === "ok"), { once: true });
+      dlg.showModal();
+    });
+  }
+  return { check };
+})();
+</script>
+<script>
 /* ================= גרסאות: עדכון או שמירה נוספת, בכל הטפסים ================= */
 (function(){
 const e = s => esc(s == null ? "" : s);
@@ -7126,7 +7460,7 @@ async function drawVersions(k){
       const base = `${dir}/versions/${ym}_${st}`;
       add("⬇", () => cloudDownload(base + ".docx", `${NAMES[k]}_${ym}_גרסה_${stampTxt(st).split(",")[0]}.docx`));
       if(vs[st].json) add("טען לעריכה", () => k === "hadracha" ? HDF.loadFromCloud(ym, base + ".json") : cloudLoadSnap(k, { snap: base + ".json" }, ym));
-      add("מחק", async () => { if(!confirm(`למחוק את הגרסה מ-${stampTxt(st)}?`)) return;
+      add("מחק", async () => { if(!await askConfirm(`למחוק את הגרסה מ-${stampTxt(st)}?`)) return;
         await cloud.sb.storage.from(BUCKET).remove([P(base + ".docx"), P(base + ".json")]); drawVersions(k); }, "del");
       det.appendChild(row);
     });
@@ -7243,7 +7577,7 @@ function wire(){
     [vis[i], vis[j]] = [vis[j], vis[i]];
     let n = 0; U.order = keys.map(x => on.includes(x) ? vis[n++] : x); save();
     const el = document.querySelector(`#uiOrder .ui-ord[data-k="${k}"] [data-mv="${b.dataset.mv}"]`); if(el && !el.disabled) el.focus(); });
-  $("#uiReset").onclick = () => { if(!confirm("להחזיר את העיצוב והסדר לברירת המחדל?")) return; U = { ...DEF, order: [] }; save(); };
+  $("#uiReset").onclick = async () => { if(!await askConfirm("להחזיר את העיצוב והסדר לברירת המחדל?")) return; U = { ...DEF, order: [] }; save(); };
   document.getElementById("mfList").addEventListener("change", () => setTimeout(draw, 0));
 }
 apply(); wire(); draw(); try{ renderDash(); }catch(_){}
