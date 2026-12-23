@@ -132,7 +132,7 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
     <div><label class="f" for="name">שם מלא</label><input type="text" id="name" autocomplete="name"></div>
     <div><label class="f" for="tz">ת.ז.</label><input type="text" id="tz" inputmode="numeric"></div>
   </div>
-  <label class="f">חתימה</label>
+  <div class="f" id="gl_sig">חתימה</div>
   <img id="sigPreview" alt="החתימה השמורה">
   <canvas id="sigPad" aria-label="משטח חתימה – חתום עם האצבע או העכבר"></canvas>
   <div class="bar">
@@ -160,8 +160,8 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
     <label><input type="radio" name="uiTheme" value="light"> ☀️ בהיר</label>
     <label><input type="radio" name="uiTheme" value="dark"> 🌙 כהה</label>
   </div></fieldset>
-  <label class="f">צבע עיקרי</label>
-  <div class="ui-swatches" id="uiAccent"></div>
+  <div class="f" id="gl_accent">צבע עיקרי</div>
+  <div class="ui-swatches" id="uiAccent" role="group" aria-labelledby="gl_accent"></div>
   <label class="f" for="uiFont">גופן</label>
   <select id="uiFont"></select>
   <fieldset class="grp"><legend>גודל כתב</legend><div class="opts">
@@ -170,9 +170,9 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
     <label><input type="radio" name="uiSize" value="1.12"> גדול</label>
     <label><input type="radio" name="uiSize" value="1.25"> גדול מאוד</label>
   </div></fieldset>
-  <label class="f">סדר הטפסים</label>
+  <div class="f" id="gl_order">סדר הטפסים</div>
   <p class="hint" style="margin:0 0 6px">הסדר בלוח הבקרה, ברשימת הטפסים ובקבצים בענן.</p>
-  <div class="ui-order" id="uiOrder"></div>
+  <div class="ui-order" id="uiOrder" role="group" aria-labelledby="gl_order"></div>
   <div class="bar" style="margin-top:12px"><button type="button" id="uiReset">איפוס לברירת המחדל</button></div>
   <div class="status" role="status" aria-live="polite" id="uiStatus"></div>
 </section>
@@ -183,7 +183,7 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
   <label class="sec-sw"><input type="checkbox" id="secOn"> <span><b>נעילה בקוד</b><br><small>האפליקציה ננעלת כשפותחים אותה ואחרי זמן ללא שימוש</small></span></label>
   <div id="secPinBox" hidden>
     <div class="row2">
-      <div><label class="f" for="secPin1">קוד (4–8 ספרות)</label><input type="password" id="secPin1" inputmode="numeric" maxlength="8" autocomplete="new-password" dir="ltr"></div>
+      <div><label class="f" for="secPin1">קוד (6–8 ספרות)</label><input type="password" id="secPin1" inputmode="numeric" maxlength="8" autocomplete="new-password" dir="ltr"></div>
       <div><label class="f" for="secPin2">שוב, לאימות</label><input type="password" id="secPin2" inputmode="numeric" maxlength="8" autocomplete="new-password" dir="ltr"></div>
     </div>
     <div class="bar"><button type="button" class="primary" id="secSave">שמירת הקוד</button></div>
@@ -358,8 +358,8 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
   <h2>דיווח היום</h2>
   <div class="ck-now"><div class="ck-time" id="ckTime">--:--</div><div class="hint" id="ckDate" style="margin:0"></div></div>
   <div class="ck-warn" id="ckStale" hidden></div>
-  <label class="f">מקום עבודה</label>
-  <div class="ck-chips" id="ckChips"></div>
+  <div class="f" id="gl_wp">מקום עבודה</div>
+  <div class="ck-chips" id="ckChips" role="group" aria-labelledby="gl_wp"></div>
   <label class="f" for="ckNote">איפה אני היום? (הערה)</label>
   <input type="text" id="ckNote" placeholder="למשל: בי״ס אורט, ישיבת צוות, ביקור בית">
   <button type="button" class="ck-big in" id="ckBtn">כניסה</button>
@@ -598,8 +598,8 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
 <section class="step tab m-stu" id="st1"><span class="punch">1</span>
   <h2>🔒 טופסי ועדה – תלמידים</h2>
   <div class="ds-privbar">🔒 אפס שמירה: פרטי התלמיד לא נשמרים בשום מקום – לא בענן, לא בטלפון ולא כטיוטה. ממלאים, שולחים, ובסיום "🧹 סיום ומחיקה". אחרי 10 דקות מחוץ לאפליקציה הכול נמחק אוטומטית.</div>
-  <label class="f">איזה טופס?</label>
-  <div class="st-pick" id="stPick">
+  <div class="f" id="gl_stpick">איזה טופס?</div>
+  <div class="st-pick" id="stPick" role="group" aria-labelledby="gl_stpick">
     <button type="button" data-st="n8" aria-pressed="true"><b>נספח 8</b><small>המלצת הפסיכולוג בוועדה רב מקצועית</small></button>
     <button type="button" data-st="n612" aria-pressed="false"><b>נספח 6.12</b><small>המלצה על שינוי אפיון המוגבלות</small></button>
   </div>
@@ -621,8 +621,8 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
   </div>
 
   <div class="st-n8">
-    <label class="f">נוכחים (שם ותפקיד)</label>
-    <div class="st-ppl" id="stPpl"></div>
+    <div class="f" id="gl_ppl">נוכחים (שם ותפקיד)</div>
+    <div class="st-ppl" id="stPpl" role="group" aria-labelledby="gl_ppl"></div>
     <fieldset class="grp"><legend>מסתמן שהתלמיד זקוק למענים המותאמים לילד עם:</legend><div class="opts">
       <label><input type="checkbox" class="stN8c" value="0"> לקות למידה (58)</label>
       <label><input type="checkbox" class="stN8c" value="1"> קשיים רגשיים/התנהגותיים (55)</label>
@@ -680,7 +680,7 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
 <dialog class="ck-dlg ds-filldlg" id="dsFillDlg">
   <form method="dialog" style="padding:14px 16px 16px">
     <div class="dsf-top"><span id="dsfPos"></span><button value="close" class="x" aria-label="סגירה">✕</button></div>
-    <label class="f" id="dsfLabel" style="margin-top:2px"></label>
+    <label class="f" id="dsfLabel" for="dsfIn" style="margin-top:2px"></label>
     <div id="dsfBody"></div>
     <div class="bar"><button type="button" id="dsfPrev">הקודם</button><button type="button" class="primary" id="dsfNext">הבא</button></div>
     <div class="dsf-adj" id="dsfAdj" title="גודל ומיקום השדה – אפשר להחזיק את החצים לחוצים">
@@ -1203,8 +1203,8 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
       <div><label class="f" for="ckEdOut" id="ckEdOutLbl">יציאה</label><input type="time" id="ckEdOut"></div>
     </div>
     <div id="ckEdAbs" hidden>
-      <label class="f">סוג ההיעדרות</label>
-      <div class="opts" id="ckEdAbsType"></div>
+      <div class="f" id="gl_abst">סוג ההיעדרות</div>
+      <div class="opts" id="ckEdAbsType" role="group" aria-labelledby="gl_abst"></div>
     </div>
     <label class="f" for="ckEdNote" id="ckEdNoteLbl">מיקום / הערה</label><input type="text" id="ckEdNote">
     <div class="bar" style="margin-top:18px">

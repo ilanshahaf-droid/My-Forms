@@ -4,12 +4,14 @@
    (AES-GCM 256, מפתח אקראי). המפתח עצמו נשמר עטוף פעמיים: בקוד (PBKDF2, 250,000 סבבים) ובטביעת האצבע
    (WebAuthn PRF כשהמכשיר תומך; אחרת "מפתח מכשיר" שמור ב-IndexedDB – הגנה בסיסית בלבד).
    כשהאפליקציה נפתחת: מסך פתיחה קטן בלבד (שאר הדף לא רץ), ואחרי הפתיחה – טעינה מחדש עם הנתונים בזיכרון.
-   הנתונים המפוענחים קיימים רק בזיכרון של הדף הפתוח; נעילה = מחיקת הזיכרון וטעינה מחדש.
+   המעבר ממסך הפתיחה לאפליקציה קורה באותו חלון, בלי טעינה מחדש: הנתונים מפוענחים לזיכרון, והאפליקציה נכתבת לתוך הדף
+   (document.open). כך הנתונים המפוענחים והמפתח לא נכתבים לשום אחסון – לא localStorage ולא sessionStorage.
+   נעילה = מחיקת הזיכרון וטעינה מחדש של הדף.
    חשוב: כל האפליקציות ב-ilanshahaf-droid.github.io חולקות את אותו localStorage – לכן מוצפנים רק מפתחות של האפליקציה הזו,
    ולא טוקן ההתחברות של Supabase (שמשותף לאפליקציות האחרות). */
-var SECV = (function(){
+var SECV = (window.SECV && window.SECV.active) ? window.SECV : (function(){   // אחרי פתיחה – הקובץ נטען שוב בדף החדש; משאירים את הכספת הפתוחה
   "use strict";
-  var SENS = /^(att_name|att_tz|att_sig|att_school|maanak_form2|hofesh_form|absence_form|outside_form|custom_form|hd_draft|hd_mentees|hd_sched|rk_draft|rk_insts|ab_attach|stu_fixed|ck_entries|ck_outbox)$/;
+  var SENS = /^(att_name|att_tz|att_sig|att_school|maanak_form2|hofesh_form|absence_form|outside_form|custom_form|hd_draft|hd_mentees|hd_sched|rk_draft|rk_insts|ab_attach|stu_fixed|ck_entries|ck_outbox|ck_today|ck_wps|ck_wp|ck_open)$/;
   var DRAFT = /^(maanak_form2|hofesh_form|absence_form|outside_form|custom_form|hd_draft|rk_draft)$/;
   var EXPIRE_DAYS = 60;                       // טיוטה שלא נגעו בה 60 יום נמחקת
   var VKEY = "sec_vault", TKEY = "sec_draft_times", HKEY = "sv_h";
@@ -77,22 +79,20 @@ var SECV = (function(){
   if(mode === "plain"){ var ch = false; Object.keys(times).forEach(function(k){ if(expired(k)){ raw.rem(k); delete times[k]; ch = true; } }); if(ch) try{ raw.set(TKEY, JSON.stringify(times)); }catch(_){} }
 
   /* ---------- אחרי פתיחה: הנתונים עוברים מהדף הקודם בזיכרון, ונמחקים מיד מ-sessionStorage ---------- */
-  if(mode === "cold"){
-    var h = null; try{ h = JSON.parse(oGet.call(SS, HKEY) || "null"); }catch(_){} try{ oRem.call(SS, HKEY); }catch(_){}
-    if(h && h.k && h.m && h.t && Date.now() - h.t < 120000){
-      M = h.m; Kraw = unb64(h.k); mode = "open";
-      Object.keys(M).forEach(function(k){ if(expired(k)) delete M[k]; });
-      aesKey(Kraw).then(function(k){ K = k; persist(); });
-    }
-  }
+  try{ oRem.call(SS, HKEY); }catch(_){}   // שארית מגרסה קודמת, אם יש
 
   /* ---------- מסך הפתיחה (כשהכספת נעולה): שאר הדף לא נטען בכלל ---------- */
   async function unwrapWith(kek, box){ return open(kek, box); }
   async function finish(keyBytes){
     var k = await aesKey(keyBytes);
     var m = JSON.parse(dec.decode(await open(k, V)));
-    oSet.call(SS, HKEY, JSON.stringify({ k: b64(keyBytes), m: m, t: Date.now() }));
-    location.reload();
+    Object.keys(m).forEach(function(x){ if(expired(x)) delete m[x]; });
+    try{ oRem.call(LS, "sec_fails"); }catch(_){}
+    var res = await fetch(location.pathname + location.search, { credentials: "same-origin" }).catch(function(){ return null; });
+    if(!res || !res.ok) res = await caches.match("./index.html", { ignoreSearch: true });
+    var html = await res.text();
+    M = m; K = k; Kraw = keyBytes; mode = "open";       // הכספת פתוחה – רק בזיכרון של החלון הזה
+    document.open(); document.write(html); document.close();   // האפליקציה נטענת לתוך אותו חלון
   }
   async function bioGet(){
     var cred = V.bio && V.bio.cred; if(!cred) throw new Error("no bio");
@@ -123,13 +123,15 @@ var SECV = (function(){
         '<button type="button" id="svForgot" style="font:inherit;font-size:14px;background:none;border:0;color:' + soft + ';text-decoration:underline;margin-top:6px;min-height:40px;cursor:pointer">שכחתי את הקוד</button></div>';
       document.body.appendChild(w);
       var msg = function(t){ document.getElementById("svMsg").textContent = t || ""; };
-      var fails = 0, waitUntil = 0, busyU = false;
+      var fl = {}; try{ fl = JSON.parse(raw.get("sec_fails") || "{}"); }catch(_){ fl = {}; }
+      var fails = fl.n || 0, waitUntil = fl.u || 0, busyU = false;   // מגבלת הניסיונות נשמרת גם אחרי טעינה מחדש
+      var saveFails = function(){ try{ raw.set("sec_fails", JSON.stringify({ n: fails, u: waitUntil })); }catch(_){} };
       async function byPin(){
         if(busyU) return; var pin = document.getElementById("svPin").value.trim(); if(!pin) return;
         if(Date.now() < waitUntil){ msg("יותר מדי ניסיונות. נסה שוב בעוד " + Math.ceil((waitUntil - Date.now()) / 1000) + " שניות."); return; }
         busyU = true; msg("פותח…");
         try{ var kek = await pinKek(pin, V.pin.salt); var kb = await unwrapWith(kek, V.pin); await finish(kb); }
-        catch(e){ fails++; document.getElementById("svPin").value = ""; if(fails >= 5) waitUntil = Date.now() + 30000 * Math.pow(2, Math.min(fails - 5, 4)); msg("הקוד שגוי."); busyU = false; }
+        catch(e){ fails++; document.getElementById("svPin").value = ""; if(fails >= 5) waitUntil = Date.now() + 30000 * Math.pow(2, Math.min(fails - 5, 6)); saveFails(); msg("הקוד שגוי."); busyU = false; }
       }
       async function byBio(auto){
         if(busyU) return; busyU = true; msg("");
@@ -154,7 +156,7 @@ var SECV = (function(){
   async function wipeLocal(){
     var ks = []; for(var i = 0; i < LS.length; i++){ var k = LS.key(i); if(k && OWN.test(k)) ks.push(k); }
     ks.forEach(function(k){ raw.rem(k); });
-    try{ SS.clear(); }catch(_){}
+    ["sv_h", "drv_tok"].forEach(function(k){ try{ oRem.call(SS, k); }catch(_){} });   // רק המפתחות של האפליקציה הזו
     ["ds_draft", "sv_dev"].forEach(function(n){ try{ indexedDB.deleteDatabase(n); }catch(_){} });
     try{ var cks = await caches.keys(); for(var j = 0; j < cks.length; j++) if(/^mmale-tfasim/.test(cks[j])) await caches.delete(cks[j]); }catch(_){}
     M = null; K = null; mode = "plain"; wiped = true;   // עד הטעינה מחדש – לא כותבים שוב (למשל שמירה אוטומטית ביציאה מהדף)

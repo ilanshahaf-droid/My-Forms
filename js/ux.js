@@ -148,7 +148,11 @@ var SEC = (function(){
   /* מוחק רק את הנתונים של "הטפסים שלי". לא נוגע באפליקציות האחרות באותו דומיין, ולא מנתק את החשבון המשותף להן */
   async function wipe(){
     if(window.SECV) await SECV.wipeLocal();
-    else { try{ localStorage.clear(); }catch(_){} }
+    else {   // גיבוי אם vault.js לא נטען: מוחקים רק את המפתחות של האפליקציה הזו
+      const own = /^(att_|ck_|hd_|rk_|ds_|sec_|stu_|fav_|my_forms$|ui_prefs$|dash_open$|maanak_|hofesh_|absence_|outside_|custom_|ab_attach$|drv_|ckFmt$)/, ks = [];
+      for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && own.test(k)) ks.push(k); }
+      ks.forEach(k => localStorage.removeItem(k)); ["sv_h", "drv_tok"].forEach(k => { try{ sessionStorage.removeItem(k); }catch(_){} });
+    }
     location.replace(location.pathname);
   }
 
@@ -160,8 +164,10 @@ var SEC = (function(){
     $s("#secBio").checked = !!(c && c.bio); $s("#secBioRow").hidden = true;
     const enc = (window.SECV && SECV.active), bk = window.SECV ? SECV.bioKind : null;
     $s("#secEnc").hidden = !c;
+    const weak = c && !(c.len >= 6);
     $s("#secEnc").innerHTML = enc ? "🔐 <b>הנתונים במכשיר מוצפנים</b> – פרטים, חתימה, טיוטות ואישורים נשמרים רק מוצפנים, ונפתחים רק בקוד" + (c && c.bio ? (bk === "prf" ? " או בטביעת האצבע." : ".<br><small>טביעת האצבע במכשיר הזה פותחת בהגנה בסיסית (המכשיר לא תומך בהצפנה דרך האצבע). להגנה מלאה – כיבוי האצבע ופתיחה בקוד בלבד.</small>") : ".")
       : "⚠️ <b>הנתונים עוד לא מוצפנים.</b> כדי להצפין – \"החלפת קוד\" ושמירה (אפשר להזין את אותו הקוד).";
+    if(weak) $s("#secEnc").innerHTML += "<br><small>⚠️ הקוד הנוכחי קצר מ-6 ספרות. מומלץ \"החלפת קוד\" לקוד של 6 ספרות לפחות.</small>";
     if(c) bioAvail().then(ok => { $s("#secBioRow").hidden = !ok; });
   }
   $s("#secOn").addEventListener("change", async e => {
@@ -173,14 +179,14 @@ var SEC = (function(){
   $s("#secChange").onclick = () => { $s("#secPinBox").hidden = false; $s("#secPin1").value = $s("#secPin2").value = ""; $s("#secPin1").focus(); };
   $s("#secSave").onclick = async () => {
     const a = $s("#secPin1").value.trim(), b = $s("#secPin2").value.trim();
-    if(!/^\d{4,8}$/.test(a)) return setStatus("#secStatus", "הקוד צריך להיות 4 עד 8 ספרות.", "err");
+    if(!/^\d{6,8}$/.test(a)) return setStatus("#secStatus", "הקוד צריך להיות 6 עד 8 ספרות (קוד קצר יותר קל לפיצוח).", "err");
     if(a !== b) return setStatus("#secStatus", "שני הקודים לא זהים.", "err");
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     const old = cfg();
     setStatus("#secStatus", "מצפין את הנתונים…");
     try{ if(window.SECV) await (SECV.active ? SECV.changePin(a) : SECV.enable(a)); }
     catch(err){ return setStatus("#secStatus", "ההצפנה נכשלה, ושום דבר לא נמחק: " + ((err && err.message) || err), "err"); }
-    localStorage.setItem(KEY, JSON.stringify({ salt, hash: await hashPin(a, salt), mins: +$s("#secMins").value || 5, ...(old && old.bio && SECV.bioKind ? { bio: old.bio } : {}) }));
+    localStorage.setItem(KEY, JSON.stringify({ salt, hash: await hashPin(a, salt), len: a.length, mins: +$s("#secMins").value || 5, ...(old && old.bio && SECV.bioKind ? { bio: old.bio } : {}) }));
     setStatus("#secStatus", "✓ הנעילה הופעלה והנתונים במכשיר הוצפנו. בפתיחה הבאה של האפליקציה, או אחרי זמן ללא שימוש, יתבקש הקוד.", "ok"); render();
   };
   $s("#secMins").addEventListener("change", () => { const c = cfg(); if(c){ c.mins = +$s("#secMins").value || 5; localStorage.setItem(KEY, JSON.stringify(c)); setStatus("#secStatus", "נשמר.", "ok"); } });
