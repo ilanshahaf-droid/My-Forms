@@ -24,7 +24,11 @@
   }
 }catch(e){} })();
 </script>
-<style>html.pre-lock body{visibility:hidden}</style>
+<style>html.pre-lock body{visibility:hidden}
+#acctCard .acct{border:none;box-shadow:none;padding:0;margin:0;background:none;font-size:15px}
+#acctCard .acct button{padding:8px 14px}
+.acct-off{display:none!important}
+</style>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -617,6 +621,7 @@ body.is-locked>*:not(#lockScreen){visibility:hidden}
 .qn-hit>span:first-child{font-size:20px}
 .qn-hit small{display:block;font-weight:400;color:var(--soft);font-size:13px}
 .qn-row{margin-top:12px}
+#quickNav .qn-row:first-child,#quickNav .qn-row[hidden]+.qn-row{margin-top:0}
 .qn-lbl{font-size:13.5px;font-weight:700;color:var(--soft);margin-bottom:6px}
 .qn-chips{display:flex;flex-wrap:wrap;gap:6px}
 .qn-chip{padding:8px 12px;font-size:14px;border-radius:99px}
@@ -703,14 +708,10 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
 
 <!-- ניווט מהיר: חיפוש, מועדפים והמשך טיוטה -->
 <section class="step tab m-dash" id="quickNav" aria-label="ניווט מהיר">
-  <label class="f" for="qnSearch" style="margin-top:0">🔎 חיפוש טופס</label>
-  <input type="search" id="qnSearch" placeholder="למשל: חופש, הדרכה, נוכחות…" autocomplete="off">
-  <div class="qn-hits" id="qnHits" hidden></div>
   <div class="qn-row" id="qnDraftsRow" hidden><div class="qn-lbl">✏️ להמשיך מאיפה שהפסקת</div><div class="qn-chips" id="qnDrafts"></div></div>
   <div class="qn-row"><div class="qn-lbl">★ מועדפים</div><div class="qn-chips" id="qnFavs"></div></div>
 </section>
 
-<div class="acct" id="acct" hidden><span>מחובר: <b id="acctEmail"></b></span><span id="syncState" class="src"></span><button id="logout">התנתק</button></div>
 
 <!-- Back button – visible only when inside a specific form -->
 <div class="back-row" id="backRow">
@@ -823,6 +824,12 @@ dialog.pre-dlg{width:min(560px,calc(100% - 20px))}
   <div class="sec-wipe"><button type="button" class="danger" id="secWipe">🧹 מחיקת כל הנתונים מהמכשיר הזה</button>
   <p class="hint" style="margin:6px 0 0">מוחק פרטים, חתימה, טיוטות והגדרות שנשמרו בדפדפן, ומנתק את החשבון. מה שנשמר בענן נשאר.</p></div>
   <div class="status" role="status" aria-live="polite" id="secStatus"></div>
+</section>
+
+<h2 class="dash-cat tab m-dash" id="catAcct"><span aria-hidden="true">☁️</span> חשבון וסנכרון</h2>
+<section class="step tab m-dash dash-set" id="acctCard"><span class="punch">☁️</span>
+  <h2>החשבון שלי</h2>
+  <div class="acct" id="acct" hidden><span>מחובר: <b id="acctEmail"></b></span><span id="syncState" class="src"></span><button id="logout">התנתק</button></div>
 </section>
 
 
@@ -7197,13 +7204,16 @@ var DASHC = (function(){
       const d = new Date(Math.max(...ts)); d.setHours(0,0,0,0); const t0 = new Date(); t0.setHours(0,0,0,0); const n = Math.round((t0 - d) / 864e5);
       return `${ts.length} דוחות · האחרון ${n <= 0 ? "היום" : n === 1 ? "אתמול" : "לפני " + n + " ימים"}`; },
     surveysCard: () => "יצירה, תשובות וייצוא",
+    acctCard: () => { const e = (document.querySelector("#acctEmail") || {}).textContent || "", st = (document.querySelector("#syncState") || {}).textContent || ""; return [e, st].filter(Boolean).join(" · "); },
     secCard: () => { try{ const c = JSON.parse(localStorage.getItem("sec_lock") || "null"); return c ? (c.bio ? "🔒 נעילה בקוד + 👆 אצבע" : "🔒 נעילה בקוד") : "ללא נעילה"; }catch(_){ return ""; } } };
   function set(sec, open, save){
     sec.classList.toggle("closed", !open); const h = sec.querySelector(":scope>h2"); if(h) h.setAttribute("aria-expanded", open ? "true" : "false");
     if(save){ const a = get().filter(x => x !== sec.id); if(open) a.push(sec.id); localStorage.setItem(KEY, JSON.stringify(a)); }
     sums();
   }
-  function sums(){ document.querySelectorAll(".dash-set").forEach(sec => { const h = sec.querySelector(":scope>h2"); if(!h) return;
+  function sums(){
+    const a = document.querySelector("#acct"), off = !a || a.hidden; ["#acctCard", "#catAcct"].forEach(q => { const el = document.querySelector(q); if(el) el.classList.toggle("acct-off", off); });
+    document.querySelectorAll(".dash-set").forEach(sec => { const h = sec.querySelector(":scope>h2"); if(!h) return;
     let sp = h.querySelector(".dset-sum"); if(!sp){ sp = document.createElement("span"); sp.className = "dset-sum"; h.appendChild(sp); }
     try{ sp.textContent = SUM[sec.id] ? SUM[sec.id]() : ""; }catch(_){} }); }
   const open0 = get();
@@ -7217,6 +7227,7 @@ var DASHC = (function(){
     if(sec.id === "myForms" && document.body.classList.contains("mf-empty")) open = true;    // עוד לא נבחרו טפסים – פתוח
     set(sec, open, false);
   });
+  try{ const mo = new MutationObserver(() => sums()); ["#acct", "#syncState", "#acctEmail"].forEach(q => { const el = document.querySelector(q); if(el) mo.observe(el, { attributes: true, attributeFilter: ["hidden"], childList: true, characterData: true, subtree: true }); }); }catch(_){}
   return { open(id){ const sec = document.getElementById(id); if(sec && sec.classList.contains("dash-set")) set(sec, true, true); }, sums };
 })();
 
@@ -7421,13 +7432,12 @@ var NAV = (function(){
     el.innerHTML = hits.length ? hits.map(x => `<button type="button" class="qn-hit" data-k="${x.k}"><span aria-hidden="true">${x.icon}</span><span><b>${x.t}</b><small>${x.d}</small></span></button>`).join("")
       : '<div class="hint" style="margin:6px 0">לא נמצא טופס מתאים.</div>';
   }
-  $s("#qnSearch").addEventListener("input", e => search(e.target.value, "#qnHits"));
   $s("#flSearch").addEventListener("input", e => {
     const q = norm(e.target.value.trim());
     document.querySelectorAll("#formsList .form-card-btn[data-open]").forEach(b => { const x = info(b); b.classList.toggle("fl-hide", !!q && !norm(x.t + " " + x.d).includes(q)); });
     const any = !q || cards().some(b => !b.classList.contains("fl-hide")); $s("#flNone").hidden = any;
   });
-  document.addEventListener("click", e => { const b = e.target.closest(".qn-chip,.qn-hit"); if(!b) return; $s("#qnSearch").value = ""; search("", "#qnHits"); open(b.dataset.k); });
+  document.addEventListener("click", e => { const b = e.target.closest(".qn-chip,.qn-hit"); if(!b) return; open(b.dataset.k); });
   function refresh(){ try{ stars(); renderQuick(); }catch(e){ console.error(e); } }
   return { refresh };
 })();
