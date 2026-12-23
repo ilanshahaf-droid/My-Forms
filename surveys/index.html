@@ -2,6 +2,9 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://pznpibrlcbjpcoxagxns.supabase.co; connect-src 'self' https://pznpibrlcbjpcoxagxns.supabase.co wss://pznpibrlcbjpcoxagxns.supabase.co; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="../js/dialogs.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>שאלון</title>
 <meta name="theme-color" content="#1C2541">
@@ -65,10 +68,10 @@
     let bad = R.validate(form, def, ans);
     if (nameEl) { const nb = def.nameMode === "required" && !name; const box = nameEl.closest(".q"); box.classList.toggle("bad", nb); box.querySelector(".q-err").hidden = !nb; if (nb && !bad) bad = box; }
     if (bad) { bad.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-    if (!R.allQuestions(def).some((q) => !R.isEmpty(ans[q.id]))) { alert("עוד לא ענית על אף שאלה."); return; }
+    if (!R.allQuestions(def).some((q) => !R.isEmpty(ans[q.id]))) { showAlert("עוד לא ענית על אף שאלה."); return; }
     const b = $("#send"); b.disabled = true; b.textContent = "שולח…";
     const { error } = await sb.from("survey_responses").insert({ survey_id: id, respondent_name: name || null, answers: ans });
-    if (error) { b.disabled = false; b.textContent = "שליחת השאלון"; alert("השליחה לא הצליחה. התשובות שמורות במכשיר — בדקו את החיבור ונסו שוב."); return; }
+    if (error) { b.disabled = false; b.textContent = "שליחת השאלון"; showAlert("השליחה לא הצליחה. התשובות שמורות במכשיר — בדקו את החיבור ונסו שוב."); return; }
     try { localStorage.removeItem(draftKey); } catch (e) {}
     form.hidden = true; $("#foot").hidden = true; $("#bar").hidden = true; $("#done").hidden = false; scrollTo(0, 0);
   };

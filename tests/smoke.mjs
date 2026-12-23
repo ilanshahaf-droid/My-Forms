@@ -69,9 +69,81 @@ errs.length = 0;
 await page.evaluate(() => setMode("docsign")); await page.setInputFiles("#dsFile", join(ROOT, "stu_n8.pdf")); await page.waitForTimeout(4000);
 const pages = await page.$$eval(".ds-page", (a) => a.length);
 pages && !errs.length ? ok(`חתימה על מסמך: נטענו ${pages} עמודים`) : bad("חתימה על מסמך: " + errs.join(" | "));
-console.log("דיאלוג אישור במקום confirm()");
-const native = await page.evaluate(() => /(?<![\w.])confirm\(/.test([...document.scripts].map((s) => s.textContent).join("\n")));
-native ? bad("נשאר confirm() של הדפדפן") : ok("אין confirm() של הדפדפן");
+console.log("דיאלוגים: אין confirm()/alert() של הדפדפן");
+{
+  const { readdir } = await import("fs/promises");
+  const files = ["index.html", "sign.html", "surveys/admin.html", "surveys/index.html", ...(await readdir(join(ROOT, "js"))).map((f) => "js/" + f)];
+  const hits = [];
+  for (const f of files) { const t = await readFile(join(ROOT, f), "utf8"); const m = t.match(/(?<![\w.])(confirm|alert)\(/g); if (m && !(f === "js/dialogs.js")) hits.push(`${f}: ${m.length}`); }
+  hits.length ? bad("נשארו: " + hits.join(", ")) : ok("אין confirm()/alert() של הדפדפן");
+}
+
+console.log("חיפוש בלשונית טפסים");
+await page.evaluate(() => setMode("forms")); await page.fill("#flSearch", "חופש"); await page.waitForTimeout(200);
+{ const vis = await page.$$eval("#formsList .form-card-btn[data-open]", (a) => a.filter((b) => b.offsetParent).map((b) => b.dataset.open));
+  vis.length === 1 && vis[0] === "hofesh" ? ok("החיפוש מסנן: " + vis.join(",")) : bad("החיפוש: " + vis.join(",")); }
+await page.fill("#flSearch", "");
+
+console.log("נעילה והצפנה");
+{
+  const ctx2 = await browser.newContext({ serviceWorkers: "block" });
+  await ctx2.route(/supabase\.co|googleapis|google\.com|gstatic/, (r) => r.abort());
+  await ctx2.addInitScript(() => { if (localStorage.getItem("smk_init")) return; localStorage.setItem("smk_init", "1");
+    localStorage.setItem("att_name", "שם סודי"); localStorage.setItem("hofesh_form", JSON.stringify({ v: { x: "טיוטה סודית" } })); localStorage.setItem("other_app", "לא לגעת"); });
+  const p2 = await ctx2.newPage(); const e2 = []; p2.on("pageerror", (e) => e2.push(e.message));
+  await p2.goto(URL0); await p2.waitForTimeout(1200);
+  await p2.evaluate(() => { document.body.classList.remove("locked"); DASHC.open("secCard"); });
+  await p2.click("#secOn"); await p2.fill("#secPin1", "2468"); await p2.fill("#secPin2", "2468"); await p2.click("#secSave"); await p2.waitForTimeout(1500);
+  const leak = await p2.evaluate(() => { let t = ""; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); t += k + "=" + Storage.prototype.getItem.call(localStorage, k); } return /שם סודי|טיוטה סודית/.test(t); });
+  const sees = await p2.evaluate(() => localStorage.getItem("att_name"));
+  !leak && sees === "שם סודי" ? ok("הנתונים נשמרים מוצפנים, והאפליקציה קוראת אותם") : bad(`הצפנה: דליפה=${leak} קריאה=${sees}`);
+  await p2.reload(); await p2.waitForTimeout(1000);
+  const cold = await p2.isVisible("#svLock"), ran = await p2.evaluate(() => typeof FORMS !== "undefined");
+  cold && !ran ? ok("בפתיחה: מסך נעילה בלבד, קוד האפליקציה לא רץ") : bad(`מסך פתיחה: נעול=${cold} רץ=${ran}`);
+  await p2.fill("#svPin", "1111"); await p2.click("#svGo"); await p2.waitForTimeout(1500);
+  (await p2.isVisible("#svLock")) ? ok("קוד שגוי לא פותח") : bad("קוד שגוי פתח");
+  await p2.fill("#svPin", "2468"); await p2.click("#svGo"); await p2.waitForTimeout(2500);
+  const nm = await p2.inputValue("#name").catch(() => "");
+  nm === "שם סודי" ? ok("קוד נכון פותח, והפרטים במקום") : bad("אחרי פתיחה: " + nm);
+  await p2.evaluate(() => SEC.wipe()); await p2.waitForTimeout(1500);
+  const after = await p2.evaluate(() => ({ other: localStorage.getItem("other_app"), vault: !!localStorage.getItem("sec_vault") }));
+  after.other === "לא לגעת" && !after.vault ? ok("מחיקת נתונים: רק של האפליקציה הזו") : bad("מחיקה: " + JSON.stringify(after));
+  e2.length ? bad("שגיאות בנעילה: " + e2.join(" | ")) : ok("בלי שגיאות JS בנעילה");
+  await ctx2.close();
+}
+
+console.log("דפים משניים");
+for (const pg of ["sign.html", "surveys/index.html", "surveys/admin.html", "consent/"]) {
+  const p3 = await ctx.newPage(); const e3 = [];
+  p3.on("pageerror", (e) => e3.push("JS: " + e.message));
+  p3.on("console", (m) => { if (m.type() === "error" && /Content Security Policy|Refused to/.test(m.text())) e3.push("CSP: " + m.text().slice(0, 140)); });
+  await p3.goto(URL0.replace("index.html", pg)); await p3.waitForTimeout(1500);
+  e3.length ? bad(`${pg}: ${e3.join(" | ")}`) : ok(`${pg} נטען בלי שגיאות`); await p3.close();
+}
+
+console.log("עבודה בלי אינטרנט");
+{
+  const ctx4 = await browser.newContext({ acceptDownloads: true });
+  await ctx4.route(/supabase\.co|googleapis|google\.com|gstatic/, (r) => r.abort());
+  await ctx4.addInitScript(() => { if (localStorage.getItem("smk4")) return; localStorage.setItem("smk4", "1"); localStorage.setItem("my_forms", JSON.stringify(["maanak", "hofesh"])); localStorage.setItem("att_name", "בדיקה"); localStorage.setItem("att_tz", "000000018"); });
+  const p4 = await ctx4.newPage(); const e4 = []; p4.on("pageerror", (e) => e4.push(e.message));
+  await p4.goto(URL0); await p4.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 30000 }).catch(() => {});
+  await p4.waitForTimeout(4000);   // שהשמירה מראש תסתיים
+  const cached = await p4.evaluate(async () => { const c = await caches.open((await caches.keys()).find((k) => k.startsWith("mmale-tfasim"))); const want = ["lib/docx.umd.js", "lib/exceljs.min.js", "lib/pdf.worker.min.js", "lib/mammoth.browser.min.js", "js/main.js", "surveys/admin.html", "sign.html"];
+    const miss = []; for (const w of want) if (!(await c.match(new URL(w, location.href).href))) miss.push(w); return miss; });
+  cached.length ? bad("לא נשמרו מראש: " + cached.join(", ")) : ok("כל הספריות והדפים נשמרו מראש");
+  await ctx4.setOffline(true); await p4.reload(); await p4.waitForTimeout(2000);
+  const up = await p4.evaluate(() => typeof FORMS !== "undefined");
+  up ? ok("האפליקציה עולה בלי אינטרנט") : bad("לא עלתה בלי אינטרנט");
+  if (up) {
+    await p4.evaluate(() => { document.body.classList.remove("locked"); setMode("maanak"); }); await p4.waitForTimeout(300);
+    await p4.click(await p4.evaluate(() => FORMS.maanak.btn)); await p4.waitForTimeout(400);
+    const dl = p4.waitForEvent("download", { timeout: 15000 }).catch(() => null); await p4.click("#preOk"); const d = await dl;
+    d ? ok("הפקת Word בלי אינטרנט: " + d.suggestedFilename()) : bad("הפקת Word בלי אינטרנט נכשלה");
+  }
+  e4.length ? bad("שגיאות אופליין: " + e4.join(" | ")) : ok("בלי שגיאות JS באופליין");
+  await ctx4.close();
+}
 await browser.close(); srv.close();
 console.log(fails.length ? `\n${fails.length} בדיקות נכשלו` : "\nכל הבדיקות עברו");
 process.exit(fails.length ? 1 : 0);

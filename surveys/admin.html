@@ -2,6 +2,9 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://pznpibrlcbjpcoxagxns.supabase.co; connect-src 'self' https://pznpibrlcbjpcoxagxns.supabase.co wss://pznpibrlcbjpcoxagxns.supabase.co; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="../js/dialogs.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>השאלונים שלי – הטפסים שלי</title>
 <meta name="theme-color" content="#1C2541">
@@ -67,7 +70,7 @@
       <span class="lbl">אימייל</span><input type="email" id="email" autocomplete="email">
       <span class="lbl">סיסמה</span><input type="password" id="pass" autocomplete="current-password">
       <div class="row" style="margin-top:14px"><button class="btn" id="login">התחברות</button></div>
-      <div class="status" id="authStatus"></div>
+      <div class="status" role="status" aria-live="polite" id="authStatus"></div>
     </div>
   </section>
 
@@ -78,10 +81,10 @@
     <div class="card" id="ntf">
       <div class="row" style="justify-content:space-between;align-items:center"><b>🔔 התראות על תשובות חדשות</b><span class="chip" id="ntfChip">כבוי</span></div>
       <div class="muted" style="font-size:14px;margin:6px 0 10px">בכל פעם שמישהו ממלא שאלון שלך. בהתראה ובמייל מופיעים רק שם השאלון ומספר התשובות – לא התשובות עצמן.</div>
-      <label class="row" style="gap:8px;margin:4px 0"><input type="checkbox" id="ntfPush"> התראה בטלפון הזה</label>
+      <label class="row" style="gap:8px;margin:4px 0" for="ntfMail"><input type="checkbox" id="ntfPush"> התראה בטלפון הזה</label>
       <label class="row" style="gap:8px;margin:4px 0"><input type="checkbox" id="ntfMail"> מייל <span class="muted" id="ntfMailTo" style="font-size:14px"></span></label>
       <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="ntfTest">שליחת התראת ניסיון</button></div>
-      <div class="status" id="ntfStatus"></div>
+      <div class="status" role="status" aria-live="polite" id="ntfStatus"></div>
     </div>
     <div id="list"></div>
   </section>
@@ -96,7 +99,7 @@
       <span class="lbl">או הדבקת טקסט השאלון</span>
       <textarea id="paste" rows="6" placeholder="1. שאלה ראשונה…&#10;הסבר לשאלה&#10;____&#10;2. עד כמה…&#10;1 – במידה מועטה | 5 – במידה רבה"></textarea>
       <div class="row" style="margin-top:12px"><button class="btn" id="fromPaste">המשך לעריכה</button><button class="btn ghost" id="fromBlank">שאלון ריק</button></div>
-      <div class="status" id="newStatus"></div>
+      <div class="status" role="status" aria-live="polite" id="newStatus"></div>
     </div>
   </section>
 
@@ -125,14 +128,14 @@ const sb = supabase.createClient(SURVEY_CFG.url, SURVEY_CFG.key, { auth: { persi
 const st = { user: null, surveys: [], counts: {}, ed: null, res: null, resRows: [], tab: "q" };
 const TYPES = { text: "תשובה פתוחה", short: "תשובה קצרה", scale: "סולם (1–5)", choice: "בחירה אחת", multi: "בחירה מרובה", list: "רשימה (כמה שורות)" };
 const fillUrl = (id) => new URL("./?s=" + id, location.href).href;
-const toast = (t) => { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
+const toast = (t) => { const d = document.createElement("div"); d.className = "toast"; d.setAttribute("role", "status"); d.setAttribute("aria-live", "polite"); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
 const fmt = (d) => new Date(d).toLocaleString("he-IL", { day: "numeric", month: "numeric", year: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 function view(v) {
   ["Auth", "List", "New", "Edit", "Res"].forEach((n) => { $("#v" + n).hidden = n !== v; });
   $("#editFoot").hidden = v !== "Edit"; scrollTo(0, 0);
 }
-document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.go === "list") { if (st.ed && st.ed.dirty && !confirm("לצאת בלי לשמור את השינויים?")) return; st.ed = null; loadList(); } } });
+document.addEventListener("click", async (e) => { const g = e.target.closest("[data-go]"); if (g) { if (g.dataset.go === "list") { if (st.ed && st.ed.dirty && !await askConfirm("לצאת בלי לשמור את השינויים?")) return; st.ed = null; loadList(); } } });
 
 /* ---------- התחברות ---------- */
 async function boot() {
@@ -245,15 +248,15 @@ $("#list").addEventListener("click", async (e) => {
   if (a === "open") window.open(fillUrl(id), "_blank");
   if (a === "edit") openEditor(s);
   if (a === "res") openResults(s);
-  if (a === "toggle") { const { error } = await sb.from("survey_forms").update({ active: !s.active, updated_at: new Date().toISOString() }).eq("id", id); if (error) alert(error.message); loadList(); }
+  if (a === "toggle") { const { error } = await sb.from("survey_forms").update({ active: !s.active, updated_at: new Date().toISOString() }).eq("id", id); if (error) showAlert(error.message); loadList(); }
   if (a === "clear") {
     const n = (st.counts[id] || {}).n || 0;
-    if (!confirm(`למחוק לצמיתות את כל ${n} התשובות לשאלון "${s.title}"?\nלא ניתן לשחזר. כדאי לייצא לאקסל לפני כן.`)) return;
-    const { error } = await sb.from("survey_responses").delete().eq("survey_id", id); if (error) alert(error.message); else toast("התשובות נמחקו"); loadList();
+    if (!await askConfirm(`למחוק לצמיתות את כל ${n} התשובות לשאלון "${s.title}"?\nלא ניתן לשחזר. כדאי לייצא לאקסל לפני כן.`)) return;
+    const { error } = await sb.from("survey_responses").delete().eq("survey_id", id); if (error) showAlert(error.message); else toast("התשובות נמחקו"); loadList();
   }
   if (a === "del") {
-    if (!confirm(`למחוק לצמיתות את השאלון "${s.title}" ואת כל התשובות שלו?\nלא ניתן לשחזר.`)) return;
-    const { error } = await sb.from("survey_forms").delete().eq("id", id); if (error) alert(error.message); else toast("השאלון נמחק"); loadList();
+    if (!await askConfirm(`למחוק לצמיתות את השאלון "${s.title}" ואת כל התשובות שלו?\nלא ניתן לשחזר.`)) return;
+    const { error } = await sb.from("survey_forms").delete().eq("id", id); if (error) showAlert(error.message); else toast("השאלון נמחק"); loadList();
   }
 });
 
@@ -331,7 +334,7 @@ $("#editor").addEventListener("input", (e) => {
   else q[k] = t.value;
   if (k === "type") { if (q.type === "scale") { q.min = q.min ?? 1; q.max = q.max ?? 5; } if ((q.type === "choice" || q.type === "multi") && !q.options) q.options = ["כן", "לא"]; if (q.type === "list") q.count = q.count || 3; renderEditor(); }
 });
-$("#editor").addEventListener("click", (e) => {
+$("#editor").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-e]"); if (!b) return; const d = st.ed.def; st.ed.dirty = true;
   const sec = b.closest("[data-si]"), si = sec ? +sec.dataset.si : -1, qe = b.closest("[data-qi]"), qi = qe ? +qe.dataset.qi : -1;
   const mv = (arr, i, j) => { if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; };
@@ -339,11 +342,11 @@ $("#editor").addEventListener("click", (e) => {
     case "secAdd": d.sections.push({ title: "", questions: [{ id: nextId(d), type: "text", text: "", hint: "" }] }); break;
     case "secUp": mv(d.sections, si, si - 1); break;
     case "secDown": mv(d.sections, si, si + 1); break;
-    case "secDel": if (!confirm("למחוק את החלק ואת כל השאלות שבו?")) return; d.sections.splice(si, 1); break;
+    case "secDel": if (!await askConfirm("למחוק את החלק ואת כל השאלות שבו?")) return; d.sections.splice(si, 1); break;
     case "qAdd": d.sections[si].questions.push({ id: nextId(d), type: "text", text: "", hint: "" }); break;
     case "qUp": mv(d.sections[si].questions, qi, qi - 1); break;
     case "qDown": mv(d.sections[si].questions, qi, qi + 1); break;
-    case "qDel": if (!confirm("למחוק את השאלה?")) return; d.sections[si].questions.splice(qi, 1); break;
+    case "qDel": if (!await askConfirm("למחוק את השאלה?")) return; d.sections[si].questions.splice(qi, 1); break;
   }
   renderEditor();
 });
@@ -353,10 +356,10 @@ $("#pvClose").onclick = () => { $("#pv").hidden = true; };
 
 $("#save").onclick = async () => {
   const d = st.ed.def; const title = (d.title || "").trim();
-  if (!title) { alert("צריך כותרת לשאלון."); return; }
+  if (!title) { showAlert("צריך כותרת לשאלון."); return; }
   d.sections.forEach((s) => { s.questions = s.questions.filter((q) => (q.text || "").trim()); });
   d.sections = d.sections.filter((s) => s.questions.length || (s.title || "").trim());
-  if (!R.allQuestions(d).length) { alert("אין בשאלון אף שאלה."); return; }
+  if (!R.allQuestions(d).length) { showAlert("אין בשאלון אף שאלה."); return; }
   renumber(d);
   const definition = Object.assign({}, d); delete definition.title;
   const b = $("#save"); b.disabled = true; b.textContent = "שומר…";
@@ -364,7 +367,7 @@ $("#save").onclick = async () => {
   if (st.ed.id) res = await sb.from("survey_forms").update({ title, definition, updated_at: new Date().toISOString() }).eq("id", st.ed.id).select("id").single();
   else res = await sb.from("survey_forms").insert({ title, definition, owner: st.user.id }).select("id").single();
   b.disabled = false; b.textContent = "שמירת השאלון";
-  if (res.error) { alert("השמירה לא הצליחה: " + res.error.message); return; }
+  if (res.error) { showAlert("השמירה לא הצליחה: " + res.error.message); return; }
   const isNew = !st.ed.id; st.ed = null; await loadList(); toast(isNew ? "השאלון נשמר ופתוח למילוי" : "השינויים נשמרו");
 };
 
@@ -415,9 +418,9 @@ function renderResults() {
 }
 $("#res").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-del]"); if (!b) return;
-  if (!confirm("למחוק את התשובה הזו לצמיתות?")) return;
+  if (!await askConfirm("למחוק את התשובה הזו לצמיתות?")) return;
   const { error } = await sb.from("survey_responses").delete().eq("id", b.dataset.del);
-  if (error) { alert(error.message); return; }
+  if (error) { showAlert(error.message); return; }
   st.resRows = st.resRows.filter((r) => r.id !== b.dataset.del); renderResults(); toast("התשובה נמחקה");
 });
 $("#xlsx").onclick = () => {

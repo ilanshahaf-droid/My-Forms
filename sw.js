@@ -1,8 +1,10 @@
 /* Service Worker – הטפסים שלי PWA (כולל עבודה בלי אינטרנט) */
-const CACHE = "mmale-tfasim-v17";
+// הגרסה מתעדכנת אוטומטית (tools/sw-version.mjs) לפי תוכן כל הקבצים שנשמרים מראש
+const CACHE = "mmale-tfasim-4c5022a812";
 const PRECACHE = [
   "./",
   "./index.html",
+  "./app.css",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
@@ -16,10 +18,35 @@ const PRECACHE = [
   "./shortcut-consent.png",
   "./outside_work_form.pdf",
   "./stu_n8.pdf",
-  "./stu_n612.pdf"
+  "./stu_n612.pdf",
+  // הקוד של האפליקציה
+  "./js/vault.js",
+  "./js/dialogs.js",
+  "./js/templates.js",
+  "./js/main.js",
+  "./js/clock.js",
+  "./js/hadracha.js",
+  "./js/rikuz.js",
+  "./js/preview.js",
+  "./js/manager-sign.js",
+  "./js/docsign.js",
+  "./js/students.js",
+  "./js/ux.js",
+  "./js/versions.js",
+  "./js/design.js",
+  // הדפים המשניים
+  "./sign.html",
+  "./consent/",
+  "./consent/index.html",
+  "./surveys/admin.html",
+  "./surveys/index.html",
+  "./surveys/config.js",
+  "./surveys/parser.js",
+  "./surveys/render.js",
+  "./surveys/survey.css"
 ];
-// ספריות חיצוניות שהאפליקציה צריכה כדי לעלות גם בלי חיבור
-// הספריות נשמרות בתוך האתר עצמו (lib/) ולא נטענות מ-CDN – כדי שאף שרת חיצוני לא יוכל להחליף אותן
+// הספריות נשמרות בתוך האתר עצמו (lib/) ולא נטענות מ-CDN – כדי שאף שרת חיצוני לא יוכל להחליף אותן.
+// כולן נשמרות מראש, כך שגם הפקת Word/Excel/PDF וחתימה עובדות בפעם הראשונה בלי אינטרנט.
 const LIBS = [
   "./lib/supabase.min.js",
   "./lib/591.supabase.js",
@@ -27,7 +54,12 @@ const LIBS = [
   "./lib/xlsx.full.min.js",
   "./lib/jspdf.umd.min.js",
   "./lib/pdf.min.js",
-  "./lib/pdf-lib.min.js"
+  "./lib/pdf.worker.min.js",
+  "./lib/pdf-lib.min.js",
+  "./lib/docx.umd.js",
+  "./lib/exceljs.min.js",
+  "./lib/html2canvas.min.js",
+  "./lib/mammoth.browser.min.js"
 ];
 // שרתים שמותר לשמור מהם עותק (ספריות וגופנים). Supabase ו-Google API לא נשמרים לעולם.
 const CDN = /^(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com)$/;
