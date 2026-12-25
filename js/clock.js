@@ -328,6 +328,9 @@ function absRec(list){
 }
 const absHrsTxt = x => { const m = absMin(x), r = REC[x.id], b = v => `<bdi dir="ltr">${v}</bdi>`, span = b(`${t5(x.time_in)}–${t5(x.time_out)}`);
   return r != null && r !== m ? `בפועל ${b(fmtHM(m))} (${span}) · מוכרות ${b(fmtHM(r))}` : `${b(fmtHM(m))} (${span})`; };
+/* פירוט שעות בכרטיס ק.ש.ר: 100% ו-125% תמיד, 150% רק כשיש; שעות:דקות ולצידן עשרוני */
+const otRows = (tot, o) => `<span class="ck-otg ck-num">` + [["100%", tot - o.h125 - o.h150], ["125%", o.h125], ...(o.h150 ? [["150%", o.h150]] : [])]
+  .map(([l, m]) => `<bdi dir="ltr" class="l">${l}</bdi><bdi dir="ltr" class="v">${fmtHM(m)}</bdi><bdi dir="ltr" class="d">${fmtDec(m)}</bdi>`).join("") + `</span>`;
 const otTxt = o => `125%: ${fmtHM(o.h125)} · 150%: ${fmtHM(o.h150)}`;
 /* ---------- יומן ---------- */
 const daysTxt = n => n === 1 ? "יום אחד" : `${n} ימים`;
@@ -348,7 +351,7 @@ function otFoot(list, f){
   const vac = new Set(ks.filter(x => normAbs(x.absence) === "חופש").map(x => x.work_date)).size * STD_DAY, ar = absRec(ks), pa = ar.act;
   const extra = (vac ? `<tr class="ck-otrow ck-xrow"><td colspan="3">שעות חופשה${lb} – לא כלולות בסה״כ</td><td class="ck-num">${fmtHM(vac)}</td></tr>` : "")
     + (pa ? `<tr class="ck-otrow ck-xrow"><td colspan="3">היעדרות מוכרת לבדיקות לילד${lb}${ar.rec !== pa ? ` (בפועל ${fmtHM(pa)})` : ""} – לא כלולה בסה״כ</td><td class="ck-num">${fmtHM(ar.rec)}</td></tr>` : "");
-  return `<tr class="ck-otrow"><td colspan="3">מתוכן שעות רגילות${lb}</td><td class="ck-num">${fmtHM(ksrMin - o.h125 - o.h150)}</td></tr><tr class="ck-otrow"><td colspan="3">מתוכן שעות 125%${lb}</td><td class="ck-num">${fmtHM(o.h125)}</td></tr><tr class="ck-otrow"><td colspan="3">מתוכן שעות 150%${lb}</td><td class="ck-num">${fmtHM(o.h150)}</td></tr>` + extra;
+  return `<tr class="ck-otrow"><td colspan="3">מתוכן שעות רגילות${lb}</td><td class="ck-num">${fmtHM(ksrMin - o.h125 - o.h150)}</td></tr><tr class="ck-otrow"><td colspan="3">מתוכן שעות 125%${lb}</td><td class="ck-num">${fmtHM(o.h125)}</td></tr>${o.h150 ? `<tr class="ck-otrow"><td colspan="3">מתוכן שעות 150%${lb}</td><td class="ck-num">${fmtHM(o.h150)}</td></tr>` : ""}` + extra;
 }
 function renderMonthList(){
   const f = st.filter, list = st.monthList.filter(x => !f || canonWp(x.workplace) === f);
@@ -376,9 +379,9 @@ async function loadMonth(){
   const places = [...WORKPLACES, ...Object.keys(s.by).filter(n => !WORKPLACES.some(w => w.name === n)).map(n => ({name:n, color:"#64748B"}))];
   if(st.filter && !places.some(w => w.name === st.filter)) st.filter = null;
   const absTxt = Object.entries(s.abs).map(([k, n]) => `${absIcon(k)} ${k} ${n}`).join(" · ");
-  $("#ckSum").innerHTML = `<button type="button" class="ck-card all" data-f=""><b class="ck-num">${fmtHM(s.total)}</b><span>הכול · ${daysTxt(s.days)} עבודה${absTxt ? " · " + absTxt : ""}</span></button>` +
+  $("#ckSum").innerHTML = `<button type="button" class="ck-card all" data-f=""><b class="ck-num">${fmtHM(s.total)}<small>${fmtDec(s.total)}</small></b><span>הכול · ${daysTxt(s.days)} עבודה${absTxt ? " · " + absTxt : ""}</span></button>` +
     places.map(w => { const x = s.by[w.name], ot = isKsr(w.name) ? otOf(st.monthList.filter(y => canonWp(y.workplace) === w.name)) : null;
-      return `<button type="button" class="ck-card" data-f="${e(w.name)}" style="--wp:${w.color}"><b class="ck-num">${x ? fmtHM(x.min) : "0:00"}</b><span><i class="ck-sw"></i>${e(w.name)} · ${daysTxt(x ? x.days.size : 0)}</span>${ot ? `<span class="ck-ot ck-num"><bdi dir="ltr">125%: ${fmtHM(ot.h125)}</bdi></span><span class="ck-ot ck-num"><bdi dir="ltr">150%: ${fmtHM(ot.h150)}</bdi></span>` : ""}</button>`; }).join("");
+      return `<button type="button" class="ck-card" data-f="${e(w.name)}" style="--wp:${w.color}"><b class="ck-num">${x ? fmtHM(x.min) : "0:00"}<small>${fmtDec(x ? x.min : 0)}</small></b><span><i class="ck-sw"></i>${e(w.name)} · ${daysTxt(x ? x.days.size : 0)}</span>${ot ? otRows(st.monthList.filter(y => !y.absence && canonWp(y.workplace) === w.name).reduce((a, y) => a + minutesOf(y), 0), ot) : ""}</button>`; }).join("");
   renderMonthList();
 }
 $("#ckSum").addEventListener("click", ev => {
