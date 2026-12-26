@@ -1,30 +1,18 @@
 <!doctype html>
 <html lang="he" dir="rtl">
 <head>
+<script src="index.handlers.js"></script>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://pznpibrlcbjpcoxagxns.supabase.co https://*.googleusercontent.com https://accounts.google.com; connect-src 'self' data: blob: https://pznpibrlcbjpcoxagxns.supabase.co wss://pznpibrlcbjpcoxagxns.supabase.co https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- מדיניות אבטחה: קוד רק מהאתר עצמו (lib/) ומ-Google; חיבורים רק ל-Supabase ול-Google -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://pznpibrlcbjpcoxagxns.supabase.co https://*.googleusercontent.com https://accounts.google.com; connect-src 'self' data: blob: https://pznpibrlcbjpcoxagxns.supabase.co wss://pznpibrlcbjpcoxagxns.supabase.co https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src 'self' blob: https://accounts.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="js/vault.js"></script>
 <title>הטפסים שלי</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1C2541">
-<script>try{ var u=JSON.parse(localStorage.getItem("ui_prefs")||"{}"); if(u.theme==="light"||u.theme==="dark") document.documentElement.setAttribute("data-theme",u.theme); }catch(e){}</script>
-<script>
-/* נעילה: מסתירים את התוכן ומבקשים טביעת אצבע כבר בתחילת הטעינה, לפני שכל האפליקציה נטענת */
-(function(){ try{
-  var c = JSON.parse(localStorage.getItem("sec_lock") || "null"); if(!c || localStorage.getItem("sec_vault")) return;   // נתונים מוצפנים – js/vault.js מטפל בפתיחה
-  document.documentElement.classList.add("pre-lock");
-  if(c.bio && window.PublicKeyCredential && navigator.credentials){
-    var s = c.bio.replace(/-/g, "+").replace(/_/g, "/"); s += "===".slice((s.length + 3) % 4);
-    var id = Uint8Array.from(atob(s), function(ch){ return ch.charCodeAt(0); });
-    window.__bioEarly = navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)),
-      allowCredentials: [{ type: "public-key", id: id, transports: ["internal"] }], userVerification: "required", timeout: 60000 } })
-      .then(function(a){ return !!(new Uint8Array(a.response.authenticatorData)[32] & 4); }).catch(function(){ return false; });
-  }
-}catch(e){} })();
-</script>
+<script src="index.inline1.js"></script>
+<script src="index.inline2.js"></script>
 <style>html.pre-lock body{visibility:hidden}
 #acctCard .acct{border:none;box-shadow:none;padding:0;margin:0;background:none;font-size:15px}
 #acctCard .acct button{padding:8px 14px}
@@ -39,14 +27,7 @@
 <script src="lib/jszip.min.js"></script>
 <script src="lib/supabase.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script>
-/* ===== הגדרות ענן: מדביקים כאן את הפרטים מ-Supabase (Project Settings → API) =====
-   אם משאירים ריק, האפליקציה עובדת בלי ענן ושומרת הכול בטלפון בלבד. */
-const SUPABASE_URL = "https://pznpibrlcbjpcoxagxns.supabase.co";       // לדוגמה: https://abcdefgh.supabase.co
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6bnBpYnJsY2JqcGNveGFneG5zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY5NjEzMjUsImV4cCI6MjEwMjUzNzMyNX0.dvfKlGyI1U_E7G5POQJkLn28gky7cTyJbQqT3Mie_YU";  // המפתח הציבורי (anon public)
-/* ===== Google Drive: מזהה ההתחברות (Client ID) מ-Google Cloud. ריק = בלי כפתור דרייב ===== */
-const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.googleusercontent.com";
-</script>
+<script src="index.inline3.js"></script>
 <script src="lib/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="app.css">
 
@@ -120,7 +101,7 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
 <section class="step tab m-dash dash-set" id="surveysCard"><span class="punch">📝</span>
   <h2>השאלונים שלי</h2>
   <p class="hint">שאלונים מקוונים לשליחה בקישור: יצירה מקובץ Word, מעקב אחרי התשובות וייצוא לאקסל.</p>
-  <div class="bar"><button type="button" class="primary" onclick="location.href='surveys/admin.html'">לשאלונים ‹</button></div>
+  <div class="bar"><button data-csp-h="click:0" type="button" class="primary">לשאלונים ‹</button></div>
 </section>
 
 
@@ -1227,12 +1208,7 @@ const GOOGLE_CLIENT_ID = "263320563771-rfj4nveccqd00uc5cu72ckkgtonid1v7.apps.goo
 <script src="js/students.js"></script>
 <script src="js/ux.js"></script>
 <script src="js/versions.js"></script>
-<script>
-// גובה פס הניווט הקבוע – כדי שסרגלים דביקים אחרים ייעצרו מתחתיו
-(function(){ const bar = document.querySelector(".modes-bar"); if(!bar) return;
-  const set = () => document.documentElement.style.setProperty("--navh", (getComputedStyle(bar).display === "none" ? 0 : bar.offsetHeight) + "px");
-  set(); if(window.ResizeObserver) new ResizeObserver(set).observe(bar); addEventListener("resize", set); })();
-</script>
+<script src="index.inline4.js"></script>
 <script src="js/design.js"></script>
 </body>
 </html>

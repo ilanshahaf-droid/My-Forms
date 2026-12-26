@@ -1,9 +1,14 @@
 /* Service Worker – הטפסים שלי PWA (כולל עבודה בלי אינטרנט) */
 // הגרסה מתעדכנת אוטומטית (tools/sw-version.mjs) לפי תוכן כל הקבצים שנשמרים מראש
-const CACHE = "mmale-tfasim-2ee8a70cea";
+const CACHE = "mmale-tfasim-badccb4364";
 const PRECACHE = [
   "./",
   "./index.html",
+  "./index.handlers.js",
+  "./index.inline1.js",
+  "./index.inline2.js",
+  "./index.inline3.js",
+  "./index.inline4.js",
   "./app.css",
   "./manifest.json",
   "./icon-192.png",
@@ -38,8 +43,12 @@ const PRECACHE = [
   "./sign.html",
   "./consent/",
   "./consent/index.html",
+  "./consent/index.inline1.js",
   "./surveys/admin.html",
+  "./surveys/admin.inline1.js",
+  "./surveys/admin.inline2.js",
   "./surveys/index.html",
+  "./surveys/index.inline1.js",
   "./surveys/config.js",
   "./surveys/parser.js",
   "./surveys/render.js",
